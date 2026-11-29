@@ -2002,7 +2002,7 @@ if(rankingOn){
   // daily: ranking de hoy y, con un botón, el de días anteriores
   const fechaLarga=f=>new Date(f+'T12:00').toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short'});
   function fillPastSel(dias,fecha){ RK.dias=dias; const sel=$('rPastSel'); sel.textContent=''; dias.forEach((d,i)=>{ const o=document.createElement('option'); o.value=String(i); o.textContent=fechaLarga(d.fecha); sel.appendChild(o); }); const k=dias.findIndex(d=>d.fecha===fecha); if(k>=0) sel.value=String(k); }
-  function dailyRankUI(){ $('rMapRow').hidden=true; $('rPastRow').hidden=false; $('rPastPick').hidden=!RK.past; $('rPast').textContent='Ver días anteriores'; $('rPast').hidden=!!RK.past;
+  function dailyRankUI(){ $('rMapRow').hidden=true; $('rPastRow').hidden=false; $('rPastPick').hidden=!RK.past; $('rPast').textContent=RK.past?'← Volver a hoy':'Ver días anteriores'; $('rPast').hidden=RK.past&&!dailyOk();
     $('rTitle').textContent=RK.past?'Ranking del '+fechaLarga(RK.fecha||''):'Ranking de hoy';
     const h=ESTADO&&ESTADO.horario, cierre=!RK.past&&h?` Se puede jugar hasta las ${h.cierra_txt}; los recorridos de los demás se ven al cierre.`:'';
     $('rBrief').textContent=(RK.past?'Ranking de ese día con los puntos que repartió.':'Ranking del daily de hoy con los puntos que lleva cada uno.')+' Cuenta solo el mejor de cada persona. Toca una fila para ver su recorrido.'+cierre; }
@@ -2021,7 +2021,7 @@ if(rankingOn){
   function rkTab(t){ RKV.t=t; for(const b of $('rTabs').children) b.classList.toggle('on',b.dataset.t===t);
     const hoy=t==='hoy'; for(const id of ['rPastRow']) $(id).hidden=!hoy; $('rBody').closest('.rscroll').hidden=!hoy; $('rWeek').hidden=t!=='semana'; $('rFame').hidden=t!=='salon'; $('rRouteBox').hidden=true; $('shameBox').hidden=!hoy||$('shameBox').hidden;
     rCountStart(); if(hoy){ dailyRankUI(); loadRank(); } else if(t==='semana') loadWeek(); else loadFame(); }
-  for(const b of $('rTabs').children) b.addEventListener('click',()=>rkTab(b.dataset.t));
+  for(const b of $('rTabs').children) b.addEventListener('click',()=>{ if(b.dataset.t==='hoy'&&RKV.t==='hoy'&&RK.past&&dailyOk()){ RK.past=false; RK.mapa=DAILY.name; } rkTab(b.dataset.t); });
   const semTxt=l=>{ const a=new Date(l+'T12:00'), b=new Date(a); b.setDate(a.getDate()+4); const f=d=>d.toLocaleDateString('es-CL',{day:'numeric',month:'short'}); return `${f(a)} al ${f(b)}`; };
   async function loadWeek(lunes){ $('rTitle').textContent='Ranking semanal'; $('rMsg').textContent='Cargando…'; $('rWeekBody').textContent='';
     try{ if(!RKV.semanas){ const ant=await supa('rpc/semanas_anteriores',{method:'POST',body:JSON.stringify({p_entorno:ENV})})||[]; const l0=ESTADO&&ESTADO.lunes; RKV.semanas=(l0?[l0]:[]).concat(ant.filter(x=>x!==l0));
