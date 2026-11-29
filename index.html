@@ -258,6 +258,7 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
 .fw{font-size:13px;color:var(--muted)}.dweek{margin:-4px 0 8px;font-size:15px}.dweek b{color:var(--accent)}.dhora{margin:0 0 10px;font-size:14px;color:var(--muted)}.dhora.off{color:#ff9b7a}
 .gchor{display:grid;gap:8px;margin:0 0 6px}.gchor .gd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.gchor .gd label{min-width:110px;display:flex;gap:6px;align-items:center;font-weight:600}
 .gcex{flex-wrap:wrap;gap:8px;align-items:center}.gcex input[type=date],.gcex input[type=time]{width:auto}.chk{display:flex;gap:6px;align-items:center}#gCfg h3{margin:18px 0 6px}#gHome #gCfg{display:block;overflow-y:auto}#gHome #gCfg[hidden]{display:none}
+.rcount{display:inline-flex;align-items:center;gap:8px;margin:0 0 10px;padding:6px 12px;border-radius:999px;background:rgba(255,207,63,.14);border:1px solid rgba(255,207,63,.45);font-weight:600;font-size:15px}.rcount b{color:var(--accent);font-variant-numeric:tabular-nums;font-size:17px}.rcount.off{background:rgba(255,255,255,.06);border-color:var(--line);color:var(--muted)}
 </style>
 </head>
 <body>
@@ -410,6 +411,7 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
   <div class="card wide">
     <div class="rtabs" id="rTabs" hidden><button data-t="hoy" class="on">Hoy</button><button data-t="semana">Semana</button><button data-t="salon">Salón de la Fama</button></div>
     <h2 class="big" id="rTitle">Ranking</h2>
+    <div class="rcount" id="rCount" hidden></div>
     <p class="brief" id="rBrief">Los 10 mejores tiempos de cada mapa. Cuenta solo el mejor de cada persona. Toca una fila para ver su recorrido.</p>
     <label class="msel" id="rMapRow">Mapa <select id="rMap" aria-label="Mapa del ranking"></select></label>
     <div class="row" id="rPastRow" hidden style="margin:0 0 12px"><button id="rPast" class="ghost sm">Ver días anteriores</button><label class="msel" id="rPastPick" hidden style="margin:0">Día <select id="rPastSel" aria-label="Día del ranking"></select></label></div>
@@ -2004,11 +2006,21 @@ if(rankingOn){
     $('rTitle').textContent=RK.past?'Ranking del '+fechaLarga(RK.fecha||''):'Ranking de hoy';
     const h=ESTADO&&ESTADO.horario, cierre=!RK.past&&h?` Se puede jugar hasta las ${h.cierra_txt}; los recorridos de los demás se ven al cierre.`:'';
     $('rBrief').textContent=(RK.past?'Ranking de ese día con los puntos que repartió.':'Ranking del daily de hoy con los puntos que lleva cada uno.')+' Cuenta solo el mejor de cada persona. Toca una fila para ver su recorrido.'+cierre; }
+  // cuenta regresiva al cierre del daily (pestaña Hoy)
+  let rCountT=0;
+  function rCountTick(){ const el=$('rCount'), h=ESTADO&&ESTADO.horario, on=$('rank').classList.contains('show')&&RKV.t==='hoy'&&!RK.past&&!!h;
+    if(!on){ el.hidden=true; clearInterval(rCountT); rCountT=0; return; }
+    const now=Date.now()+RELOJ_OFF, ab=Date.parse(h.abre), ci=Date.parse(h.cierra), hms=ms=>{ const t=Math.max(0,Math.floor(ms/1000)), H=Math.floor(t/3600), M=Math.floor(t%3600/60), S=t%60; return (H?H+'h ':'')+String(M).padStart(H?2:1,'0')+'m '+String(S).padStart(2,'0')+'s'; };
+    el.hidden=false; el.textContent=''; el.classList.toggle('off',now>=ci);
+    if(now<ab){ el.append('⏳ Abre en '); const b=document.createElement('b'); b.textContent=hms(ab-now); el.append(b,` (a las ${h.abre_txt})`); }
+    else if(now<ci){ el.append('⏳ Los resultados se cierran en '); const b=document.createElement('b'); b.textContent=hms(ci-now); el.append(b,` (a las ${h.cierra_txt})`); }
+    else { el.append(`🔒 Resultados cerrados a las ${h.cierra_txt}. Ya se pueden ver todos los recorridos.`); clearInterval(rCountT); rCountT=0; } }
+  function rCountStart(){ clearInterval(rCountT); rCountT=setInterval(rCountTick,1000); rCountTick(); }
   // pestañas Hoy / Semana / Salón de la Fama
   const RKV={t:'hoy',semanas:null};
   function rkTab(t){ RKV.t=t; for(const b of $('rTabs').children) b.classList.toggle('on',b.dataset.t===t);
     const hoy=t==='hoy'; for(const id of ['rPastRow']) $(id).hidden=!hoy; $('rBody').closest('.rscroll').hidden=!hoy; $('rWeek').hidden=t!=='semana'; $('rFame').hidden=t!=='salon'; $('rRouteBox').hidden=true; $('shameBox').hidden=!hoy||$('shameBox').hidden;
-    if(hoy){ dailyRankUI(); loadRank(); } else if(t==='semana') loadWeek(); else loadFame(); }
+    rCountStart(); if(hoy){ dailyRankUI(); loadRank(); } else if(t==='semana') loadWeek(); else loadFame(); }
   for(const b of $('rTabs').children) b.addEventListener('click',()=>rkTab(b.dataset.t));
   const semTxt=l=>{ const a=new Date(l+'T12:00'), b=new Date(a); b.setDate(a.getDate()+4); const f=d=>d.toLocaleDateString('es-CL',{day:'numeric',month:'short'}); return `${f(a)} al ${f(b)}`; };
   async function loadWeek(lunes){ $('rTitle').textContent='Ranking semanal'; $('rMsg').textContent='Cargando…'; $('rWeekBody').textContent='';
@@ -2035,12 +2047,12 @@ if(rankingOn){
       $('rMsg').textContent=rows.length?'':'Todavía no termina ninguna semana.'; }
     catch(e){ $('rMsg').textContent=netMsg(e); } }
   $('rPast').addEventListener('click',async()=>{
-    if(RK.past){ RK.past=false; RK.mapa=dailyOk()?DAILY.name:''; dailyRankUI(); loadRank(); return; }
+    if(RK.past){ RK.past=false; RK.mapa=dailyOk()?DAILY.name:''; dailyRankUI(); loadRank(); rCountStart(); return; }
     let dias=[]; try{ dias=await supa('rpc/daily_anteriores',{method:'POST',body:'{}'})||[]; }catch(e){ $('rMsg').textContent=netMsg(e); return; }
     if(!dias.length){ $('rMsg').textContent='Todavía no hay días anteriores.'; return; }
     fillPastSel(dias,dias[0].fecha);
-    RK.past=true; RK.fecha=dias[0].fecha; RK.mapa=dias[0].mapa; dailyRankUI(); loadRank(); });
-  $('rPastSel').addEventListener('change',()=>{ const d=RK.dias[Number($('rPastSel').value)]; if(!d) return; RK.fecha=d.fecha; RK.mapa=d.mapa; dailyRankUI(); loadRank(); });
+    RK.past=true; RK.fecha=dias[0].fecha; RK.mapa=dias[0].mapa; dailyRankUI(); loadRank(); rCountTick(); });
+  $('rPastSel').addEventListener('change',()=>{ setTimeout(rCountTick,0); const d=RK.dias[Number($('rPastSel').value)]; if(!d) return; RK.fecha=d.fecha; RK.mapa=d.mapa; dailyRankUI(); loadRank(); });
   $('rMap').addEventListener('change',loadRank); $('rRefresh').addEventListener('click',()=>{ if(PAGE==='daily'&&RKV.t==='semana') loadWeek($('rWeekSel').value); else if(PAGE==='daily'&&RKV.t==='salon') loadFame(); else loadRank(); }); $('rBack').addEventListener('click',()=>showScreen('menu'));
 }
 
