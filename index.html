@@ -1781,8 +1781,11 @@ async function menuExtras(){ if(PAGE!=='daily'||!rankingOn) return; const wk=$('
   const h=ESTADO&&ESTADO.horario; if(menuPick==='practica'&&PRACT){ hr.hidden=true; } else if(h){ hr.hidden=false; hr.classList.toggle('off',!ESTADO.abierto);
     const ahora=new Date(Date.now()+RELOJ_OFF), ab=new Date(h.abre); hr.textContent=(ESTADO.simulado?'🧪 Fecha simulada: '+new Date(ESTADO.hoy+'T12:00').toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'})+'. ':'')+(ESTADO.abierto?`🕘 El daily suma puntos hasta las ${h.cierra_txt}.`:ahora<ab?`🕘 El daily abre a las ${h.abre_txt}. Puedes jugarlo antes, pero la marca no entra al ranking.`:`🕘 El daily de hoy ya cerró (${h.cierra_txt}). Puedes jugarlo, pero la marca no entra al ranking.`); }
   else hr.hidden=true;
-  try{ const w=await supa('rpc/ranking_semana',{method:'POST',body:JSON.stringify({p_entorno:ENV})}); const f=w&&w.filas&&w.filas[0];
-    if(f){ wk.hidden=false; wk.textContent=''; wk.append('👑 Va ganando la semana: '); const b=document.createElement('b'); b.textContent=String(f.nombre); wk.append(b,` · ${f.total} pts`); } else wk.hidden=true; }catch(e){ wk.hidden=true; } }
+  try{ let w=await supa('rpc/ranking_semana',{method:'POST',body:JSON.stringify({p_entorno:ENV})}), pasada=false;
+    if(!(w&&w.filas&&w.filas.length)&&w&&w.lunes){ const l=new Date(w.lunes+'T12:00'); l.setDate(l.getDate()-7); const lp=l.toISOString().slice(0,10);
+      const w2=await supa('rpc/ranking_semana',{method:'POST',body:JSON.stringify({p_entorno:ENV,p_lunes:lp})}); if(w2&&w2.cerrada&&w2.filas&&w2.filas.length){ w=w2; pasada=true; } }
+    const f=w&&w.filas&&w.filas[0];
+    if(f){ wk.hidden=false; wk.textContent=''; wk.append(w.cerrada?(pasada?'👑 Ganó la semana pasada: ':'👑 Ganó la semana: '):'👑 Va ganando la semana: '); const b=document.createElement('b'); b.textContent=String(f.nombre); wk.append(b,` · ${f.total} pts`); } else wk.hidden=true; }catch(e){ wk.hidden=true; } }
 function dailyMenu(){ if(menuPick==='practica'&&PRACT){ practiceUI(); menuExtras(); return; } menuExtras(); const ok=dailyOk(); document.body.classList.toggle('finde',!ok&&esFinde()); $('startBtn').disabled=!ok||!engine; dailyBest(); practiceUI();
   $('dailyHead').textContent=ok?'Daily de hoy · '+new Date(DAILY.fecha+'T12:00').toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'}):esFinde()?'Hoy no hay daily':'Hoy no hay daily programado. Vuelve más tarde.';
   if(ok&&engine&&document.body.classList.contains('page-daily')&&!document.body.classList.contains('playing')){ menuPick='daily'; const m=mapById('daily'); engine.load(m.map,'daily',m.name); } }
@@ -1986,7 +1989,7 @@ async function loadShame(mapa){ const box=$('shameBox'), ul=$('shameList');
       sm.textContent=' · '+donde+(r.tiempo!=null?' · '+fmt2(Number(r.tiempo)):'')+' — '+String(r.motivo); t.append(b,sm); li.append(poo,t); ul.appendChild(li); } }catch(e){ box.hidden=true; } }
 async function loadRank(){
   const m=PAGE==='daily'?RK.mapa:$('rMap').value; loadShame(m); if(!m){ $('rBody').textContent=''; $('rMsg').textContent='Hoy no hay daily programado.'; return; } $('rMsg').textContent='Cargando…'; $('rBody').textContent='';
-  try{ const isD=PAGE==='daily'&&m.startsWith(DAILY_PFX); const list=isD?await dailyList(m.slice(DAILY_PFX.length)):await bestList(m); fillRows($('rBody'),isD?list:list.slice(0,10),myName?{n:myName,t:-1}:null,true,r=>showRemoteRoute(r,m,'r')); $('rRouteBox').hidden=true;
+  try{ const isD=PAGE==='daily'&&(m.startsWith(DAILY_PFX)||(RK.past&&RK.fecha)); const list=isD?await dailyList(m.startsWith(DAILY_PFX)?m.slice(DAILY_PFX.length):RK.fecha):await bestList(m); fillRows($('rBody'),isD?list:list.slice(0,10),myName?{n:myName,t:-1}:null,true,r=>showRemoteRoute(r,m,'r')); $('rRouteBox').hidden=true;
     if(myName){ const pos=list.findIndex(r=>String(r.nombre).trim().toLowerCase()===myName.toLowerCase())+1; [...$('rBody').children].forEach((tr,i)=>{ if(i===pos-1) tr.classList.add('me'); }); }
     $('rMsg').textContent=list.length?`${list.length} jugador${list.length===1?'':'es'} en este mapa.`:'Todavía nadie se anota en este mapa. ¡Sé el primero!'; }
   catch(e){ $('rMsg').textContent=netMsg(e); }
