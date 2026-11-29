@@ -259,6 +259,7 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
 .gchor{display:grid;gap:8px;margin:0 0 6px}.gchor .gd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.gchor .gd label{min-width:110px;display:flex;gap:6px;align-items:center;font-weight:600}
 .gcex{flex-wrap:wrap;gap:8px;align-items:center}.gcex input[type=date],.gcex input[type=time]{width:auto}.chk{display:flex;gap:6px;align-items:center}#gCfg h3{margin:18px 0 6px}#gHome #gCfg{display:block;overflow-y:auto}#gHome #gCfg[hidden]{display:none}
 .rcount{display:inline-flex;align-items:center;gap:8px;margin:0 0 10px;padding:6px 12px;border-radius:999px;background:rgba(255,207,63,.14);border:1px solid rgba(255,207,63,.45);font-weight:600;font-size:15px}.rcount b{color:var(--accent);font-variant-numeric:tabular-nums;font-size:17px}.rcount.off{background:rgba(255,255,255,.06);border-color:var(--line);color:var(--muted)}
+#dGrid button.selday{outline:3px solid #fff;outline-offset:-3px}
 </style>
 </head>
 <body>
@@ -414,7 +415,7 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
     <div class="rcount" id="rCount" hidden></div>
     <p class="brief" id="rBrief">Los 10 mejores tiempos de cada mapa. Cuenta solo el mejor de cada persona. Toca una fila para ver su recorrido.</p>
     <label class="msel" id="rMapRow">Mapa <select id="rMap" aria-label="Mapa del ranking"></select></label>
-    <div class="row" id="rPastRow" hidden style="margin:0 0 12px"><button id="rPast" class="ghost sm">Ver días anteriores</button><label class="msel" id="rPastPick" hidden style="margin:0">Día <select id="rPastSel" aria-label="Día del ranking"></select></label></div>
+    <div class="row" id="rPastRow" hidden style="margin:0 0 12px"><button id="rPast" class="ghost sm">Ver días anteriores</button><span id="rPastPick" hidden><select id="rPastSel" aria-label="Día del ranking" hidden></select><button id="rPastCal" class="sm">📅 <span id="rPastTxt"></span></button></span></div>
     <div class="rscroll"><table class="rtable"><thead><tr><th class="n">#</th><th>Nombre</th><th class="n">Tiempo</th><th class="n">Visto</th><th>Nota</th><th class="n pts">Pts</th><th>Fecha</th></tr></thead><tbody id="rBody"></tbody></table></div>
     <div id="rWeek" hidden>
       <label class="msel" style="margin:0 0 12px">Semana <select id="rWeekSel" aria-label="Semana"></select></label>
@@ -2001,7 +2002,8 @@ if(rankingOn){
     const cur=mapById(menuPick); if(cur&&names.includes(cur.name)) sel.value=cur.name; showScreen('rank'); loadRank(); });
   // daily: ranking de hoy y, con un botón, el de días anteriores
   const fechaLarga=f=>new Date(f+'T12:00').toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short'});
-  function fillPastSel(dias,fecha){ RK.dias=dias; const sel=$('rPastSel'); sel.textContent=''; dias.forEach((d,i)=>{ const o=document.createElement('option'); o.value=String(i); o.textContent=fechaLarga(d.fecha); sel.appendChild(o); }); const k=dias.findIndex(d=>d.fecha===fecha); if(k>=0) sel.value=String(k); }
+  function fillPastSel(dias,fecha){ RK.dias=dias; const sel=$('rPastSel'); sel.textContent=''; dias.forEach((d,i)=>{ const o=document.createElement('option'); o.value=String(i); o.textContent=fechaLarga(d.fecha); sel.appendChild(o); }); const k=dias.findIndex(d=>d.fecha===fecha); if(k>=0) sel.value=String(k); $('rPastTxt').textContent=fechaLarga(fecha); }
+  $('rPastCal').addEventListener('click',()=>{ const cur=RK.fecha; openPlayCal(RK.dias,f=>{ const k=RK.dias.findIndex(d=>d.fecha===f); if(k<0) return; $('rPastSel').value=String(k); $('rPastTxt').textContent=fechaLarga(f); $('rPastSel').dispatchEvent(new Event('change')); }, 'Elige el día cuyo ranking quieres ver. Los días en verde tienen daily.', cur); });
   function dailyRankUI(){ $('rMapRow').hidden=true; $('rPastRow').hidden=false; $('rPastPick').hidden=!RK.past; $('rPast').textContent=RK.past?'← Volver a hoy':'Ver días anteriores'; $('rPast').hidden=RK.past&&!dailyOk();
     $('rTitle').textContent=RK.past?'Ranking del '+fechaLarga(RK.fecha||''):'Ranking de hoy';
     const h=ESTADO&&ESTADO.horario, cierre=!RK.past&&h?` Se puede jugar hasta las ${h.cierra_txt}; los recorridos de los demás se ven al cierre.`:'';
@@ -2153,21 +2155,21 @@ async function dailyLoadList(){ $('dMsg').textContent='Cargando…';
   try{ const rows=await dailyRpc('listar_daily')||[]; DCAL.list=new Map(rows.map(r=>[r.fecha,r.config])); DCAL.loaded=true; $('dKeyRow').hidden=true; $('dMsg').textContent=DCAL.list.size?`${DCAL.list.size} día${DCAL.list.size===1?'':'s'} programado${DCAL.list.size===1?'':'s'}.`:'Todavía no hay días programados.'; }
   catch(e){ DCAL.loaded=false; $('dKeyRow').hidden=false; $('dMsg').textContent=DKEY?netMsg(e):'Escribe la clave para ver y programar los días.'; }
   renderCal(); }
-function renderCal(){ const g=$('dGrid'); g.textContent=''; const {y,m}=DCAL, first=new Date(y,m,1), days=new Date(y,m+1,0).getDate(), off=(first.getDay()+6)%7, hoy=hoyCL();
+function renderCal(){ const g=$('dGrid'); g.textContent=''; const {y,m}=DCAL, first=new Date(y,m,1), days=new Date(y,m+1,0).getDate(), off=(first.getDay()+6)%7, hoy=hoyCLg();
   $('dMonth').textContent=first.toLocaleDateString('es-CL',{month:'long',year:'numeric'});
   for(const w of ['lu','ma','mi','ju','vi','sá','do']){ const d=document.createElement('div'); d.className='dw'; d.textContent=w; g.appendChild(d); }
   for(let i=0;i<off;i++) g.appendChild(document.createElement('div'));
   for(let d=1;d<=days;d++){ const f=ymd(y,m,d), b=document.createElement('button'); b.textContent=String(d);
     if(DCAL.mode==='copy'){ const ok=DCAL.list.has(f)&&f!==(E.daily&&E.daily.fecha); if(ok) b.classList.add('on'); if(f===hoy) b.classList.add('today'); if(f<hoy) b.classList.add('past');
       b.title=ok?'Copiar el mapa de este día':'Sin daily programado'; b.disabled=!ok; b.addEventListener('click',()=>{ $('dailyCal').hidden=true; copyDailyFrom(f); }); g.appendChild(b); continue; }
-    if(DCAL.mode==='play'){ const ok=DCAL.allowed.has(f); if(ok) b.classList.add('on'); if(f===hoy) b.classList.add('today'); if(f<hoy) b.classList.add('past');
-      b.title=ok?'Jugar este día':f>=hoy?'Todavía no':'Sin daily'; b.disabled=!ok; b.addEventListener('click',()=>{ $('dailyCal').hidden=true; if(DCAL.onPick) DCAL.onPick(f); }); g.appendChild(b); continue; }
+    if(DCAL.mode==='play'){ const ok=DCAL.allowed.has(f); if(ok) b.classList.add('on'); if(f===hoy) b.classList.add('today'); if(f<hoy) b.classList.add('past'); if(DCAL.sel&&f===DCAL.sel) b.classList.add('selday');
+      b.title=ok?(DCAL.sel!=null&&DCAL.sel!==''?'Ver este día':'Jugar este día'):f>=hoy?'Todavía no':'Sin daily'; b.disabled=!ok; b.addEventListener('click',()=>{ $('dailyCal').hidden=true; if(DCAL.onPick) DCAL.onPick(f); }); g.appendChild(b); continue; }
     if(DCAL.list.has(f)) b.classList.add('on'); if(f===hoy) b.classList.add('today'); if(f<hoy) b.classList.add('past');
     b.title=DCAL.list.has(f)?'Programado':'Sin programar'; b.disabled=!DCAL.loaded; b.addEventListener('click',()=>enterDaily(f)); g.appendChild(b); } }
 // el mismo calendario, para elegir un día anterior y jugarlo como práctica
-function openPlayCal(dias,onPick){ DCAL.mode='play'; DCAL.allowed=new Set(dias.map(d=>d.fecha)); DCAL.onPick=onPick;
-  const [y,m]=(dias[0]?dias[0].fecha:hoyCL()).split('-').map(Number); DCAL.y=y; DCAL.m=m-1;
-  $('dNote').textContent='Elige un día anterior para jugarlo como práctica. Los días en verde tienen daily; la marca se guarda pero no entra al ranking.';
+function openPlayCal(dias,onPick,nota,sel){ DCAL.mode='play'; DCAL.allowed=new Set(dias.map(d=>d.fecha)); DCAL.onPick=onPick; DCAL.sel=sel||'';
+  const [y,m]=(sel||(dias[0]?dias[0].fecha:hoyCL())).split('-').map(Number); DCAL.y=y; DCAL.m=m-1;
+  $('dNote').textContent=nota||'Elige un día anterior para jugarlo como práctica. Los días en verde tienen daily; la marca se guarda pero no entra al ranking.';
   $('dKeyRow').hidden=true; $('dClose').hidden=false; $('dMsg').textContent=dias.length+(dias.length===1?' día disponible.':' días disponibles.'); $('dailyCal').hidden=false; renderCal(); }
 function openDailyCal(){ DCAL.mode='edit'; $('dNote').textContent='Daily de la Etapa 3. Elige un día para programar el plano, el inicio, la cafetera con café y las rutas de los jefes. Los días sin programar usan uno de los programados al azar.'; $('dClose').hidden=!E.daily;
   const [y,m]=hoyCL().split('-').map(Number); if(!DCAL.y){ DCAL.y=y; DCAL.m=m-1; } $('dailyCal').hidden=false; $('dKey').value=''; renderCal(); dailyLoadList(); }
