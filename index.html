@@ -1781,8 +1781,11 @@ async function menuExtras(){ if(PAGE!=='daily'||!rankingOn) return; const wk=$('
   const h=ESTADO&&ESTADO.horario; if(menuPick==='practica'&&PRACT){ hr.hidden=true; } else if(h){ hr.hidden=false; hr.classList.toggle('off',!ESTADO.abierto);
     const ahora=new Date(Date.now()+RELOJ_OFF), ab=new Date(h.abre); hr.textContent=(ESTADO.simulado?'🧪 Fecha simulada: '+new Date(ESTADO.hoy+'T12:00').toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'})+'. ':'')+(ESTADO.abierto?`🕘 El daily suma puntos hasta las ${h.cierra_txt}.`:ahora<ab?`🕘 El daily abre a las ${h.abre_txt}. Puedes jugarlo antes, pero la marca no entra al ranking.`:`🕘 El daily de hoy ya cerró (${h.cierra_txt}). Puedes jugarlo, pero la marca no entra al ranking.`); }
   else hr.hidden=true;
-  try{ const w=await supa('rpc/ranking_semana',{method:'POST',body:JSON.stringify({p_entorno:ENV})}); const f=w&&w.filas&&w.filas[0];
-    if(f){ wk.hidden=false; wk.textContent=''; wk.append('👑 Va ganando la semana: '); const b=document.createElement('b'); b.textContent=String(f.nombre); wk.append(b,` · ${f.total} pts`); } else wk.hidden=true; }catch(e){ wk.hidden=true; } }
+  try{ let w=await supa('rpc/ranking_semana',{method:'POST',body:JSON.stringify({p_entorno:ENV})}), pasada=false;
+    if(!(w&&w.filas&&w.filas.length)&&w&&w.lunes){ const l=new Date(w.lunes+'T12:00'); l.setDate(l.getDate()-7); const lp=l.toISOString().slice(0,10);
+      const w2=await supa('rpc/ranking_semana',{method:'POST',body:JSON.stringify({p_entorno:ENV,p_lunes:lp})}); if(w2&&w2.cerrada&&w2.filas&&w2.filas.length){ w=w2; pasada=true; } }
+    const f=w&&w.filas&&w.filas[0];
+    if(f){ wk.hidden=false; wk.textContent=''; wk.append(w.cerrada?(pasada?'👑 Ganó la semana pasada: ':'👑 Ganó la semana: '):'👑 Va ganando la semana: '); const b=document.createElement('b'); b.textContent=String(f.nombre); wk.append(b,` · ${f.total} pts`); } else wk.hidden=true; }catch(e){ wk.hidden=true; } }
 function dailyMenu(){ if(menuPick==='practica'&&PRACT){ practiceUI(); menuExtras(); return; } menuExtras(); const ok=dailyOk(); document.body.classList.toggle('finde',!ok&&esFinde()); $('startBtn').disabled=!ok||!engine; dailyBest(); practiceUI();
   $('dailyHead').textContent=ok?'Daily de hoy · '+new Date(DAILY.fecha+'T12:00').toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'}):esFinde()?'Hoy no hay daily':'Hoy no hay daily programado. Vuelve más tarde.';
   if(ok&&engine&&document.body.classList.contains('page-daily')&&!document.body.classList.contains('playing')){ menuPick='daily'; const m=mapById('daily'); engine.load(m.map,'daily',m.name); } }
