@@ -126,7 +126,7 @@ body.page-daily .dbest:not([hidden]){display:flex;align-items:center;gap:12px;ma
 body.page-daily .dpast{display:flex;align-items:center;gap:8px;margin:0 0 12px;flex-wrap:wrap}
 body.page-daily .dpast a{color:#ffcf3f;font-size:14px}
 body.page-daily .daily-only{display:block;color:#ffcf3f;font-weight:600}
-body.page-daily #mapPick,body.page-daily label.msel,body.page-daily #editBtn{display:none!important}
+body.page-daily #mapPick,body.page-daily #menu label.msel,body.page-daily #editBtn{display:none!important}
 body.page-gestor #eMap,body.page-gestor #eNew,body.page-gestor #eImport{display:none}
 #dailyCal{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(8,10,14,.6)}
 #dailyCal[hidden]{display:none}
@@ -252,6 +252,14 @@ body.touch .chip{font-size:11px;padding:3px 8px}
 #prompt .ic{display:none;width:22px;height:22px}body.touch #prompt .ic{display:inline}
 body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;max-width:calc(100vw - 280px);font-size:13px}
 .sensRow{display:flex;align-items:center;gap:12px;margin:4px 0 18px;font-weight:600;flex-wrap:wrap}.sensRow input{flex:1;min-width:160px;accent-color:var(--accent)}.sensRow b{min-width:44px;color:var(--accent)}
+.rtabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}.rtabs button{padding:7px 14px;font-size:14px;background:rgba(255,255,255,.08);color:#fff;box-shadow:none}.rtabs button.on{background:var(--accent);color:#1b1f27}
+.rtable .pts{display:none}body.page-daily #rank .rtable .pts{display:table-cell}.rtable .bon{color:var(--accent);font-size:12px;margin-left:3px}
+.rtable td.wk{color:var(--muted)}.rtable td.prov b,.rtable th.prov{color:#7fd3ff}.rtable td.prov b{font-style:italic}.rtable td.wk b{color:#fff;font-weight:600}.rtable td.tot{font-weight:700;color:var(--accent)}
+.fw{font-size:13px;color:var(--muted)}.dweek{margin:-4px 0 8px;font-size:15px}.dweek b{color:var(--accent)}.dhora{margin:0 0 10px;font-size:14px;color:var(--muted)}.dhora.off{color:#ff9b7a}
+.gchor{display:grid;gap:8px;margin:0 0 6px}.gchor .gd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.gchor .gd label{min-width:110px;display:flex;gap:6px;align-items:center;font-weight:600}
+.gcex{flex-wrap:wrap;gap:8px;align-items:center}.gcex input[type=date],.gcex input[type=time]{width:auto}.chk{display:flex;gap:6px;align-items:center}#gCfg h3{margin:18px 0 6px}#gHome #gCfg{display:block;overflow-y:auto}#gHome #gCfg[hidden]{display:none}
+.rcount{display:inline-flex;align-items:center;gap:8px;margin:0 0 10px;padding:6px 12px;border-radius:999px;background:rgba(255,207,63,.14);border:1px solid rgba(255,207,63,.45);font-weight:600;font-size:15px}.rcount b{color:var(--accent);font-variant-numeric:tabular-nums;font-size:17px}.rcount.off{background:rgba(255,255,255,.06);border-color:var(--line);color:var(--muted)}
+#dGrid button.selday{outline:3px solid #fff;outline-offset:-3px}
 </style>
 </head>
 <body>
@@ -296,8 +304,19 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
   <div class="gcard" id="gLogin"><h2 class="big">Gestor</h2><p class="brief">Operación Cafecito · acceso restringido</p>
     <label class="f">Contraseña<input id="gKey" type="password" autocomplete="off"></label><div class="row"><button id="gKeyOk">Entrar</button><span id="gMsg" role="status"></span></div></div>
   <div class="gcard" id="gMenu" hidden><h2 class="big">Gestor</h2><p class="brief">¿Qué quieres hacer?</p>
-    <div class="gbtns"><button id="gGoUsers">👥 Gestionar usuarios</button><button id="gGoDaily">📅 Programar dailys</button></div>
+    <div class="gbtns"><button id="gGoUsers">👥 Gestionar usuarios</button><button id="gGoDaily">📅 Programar dailys</button><button id="gGoCfg">🕘 Horarios y puntos</button></div>
     <p class="note"><a href="#" id="gOut">Salir del gestor</a></p></div>
+  <div class="gcard gwide" id="gCfg" hidden><div class="row"><button id="gCBack" class="ghost sm">← Inicio</button><h2 class="big" style="margin:0">Horarios y puntos</h2></div>
+    <h3>Horario de cada día</h3><p class="note">Fuera de este horario se puede jugar el daily, pero la marca no entra al ranking. Desmarca un día para cerrarlo.</p>
+    <div id="gCHor" class="gchor"></div>
+    <h3>Puntos</h3>
+    <label class="f">Puntos por posición (1°, 2°, 3°…, separados por coma)<input id="gCPts"></label>
+    <div class="row"><label class="f" style="flex:1">Bonus podio con 3★<input id="gCBonus" type="number" min="0" max="100"></label><label class="f" style="flex:1">Puntos por participar<input id="gCPart" type="number" min="0" max="100"></label></div>
+    <div class="row"><button id="gCSave">Guardar horarios y puntos</button><span id="gCMsg" role="status"></span></div>
+    <h3>Excepciones (feriados u horarios especiales)</h3>
+    <div class="row gcex"><input id="gEFecha" type="date"><label class="chk"><input id="gECerr" type="checkbox" checked> Cerrado</label><input id="gEAbre" type="time" value="08:30" disabled><input id="gECierra" type="time" value="14:00" disabled><input id="gENota" placeholder="Nota (opcional)" maxlength="80"><button id="gEAdd" class="sm">Agregar</button></div>
+    <table class="rtable"><thead><tr><th>Fecha</th><th>Horario</th><th>Nota</th><th></th></tr></thead><tbody id="gEBody"></tbody></table>
+  </div>
   <div class="gcard gwide" id="gUsers" hidden><div class="row"><button id="gUBack" class="ghost sm">← Inicio</button><h2 class="big" style="margin:0">Usuarios</h2><span class="grow"></span><span id="gUCount" class="note" style="margin:0"></span></div>
     <input id="gUFilter" placeholder="Buscar usuario…" style="width:100%;box-sizing:border-box;margin:10px 0">
     <div class="gulist"><table><thead><tr><th>Usuario</th><th>Creado</th><th>Marcas</th><th>Estado</th><th></th></tr></thead><tbody id="gUBody"></tbody></table></div>
@@ -313,6 +332,8 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
     </div>
     <p class="brief daily-only" id="dailyHead">Cargando el daily…</p>
     <div class="daily-only dbest" id="dailyBest" hidden></div>
+    <p class="daily-only dweek" id="dailyWeek" hidden></p>
+    <p class="daily-only dhora" id="dailyHora" hidden></p>
     <div class="daily-only dpast" id="dailyPast"><button id="dPastBtn" class="ghost sm">Jugar días anteriores</button> <a href="#" id="dToday" hidden>Volver al daily de hoy</a></div>
     <div class="daily-only fdbox" id="fdBox"><div class="fdt">Es fin de semana… ¡descansa! 🛋️</div><div class="fds">El lunes podrás volver a trabajar.</div></div>
     <p class="brief ctx">Llevas desde las ocho sin café. Los jefes rondan el piso y cualquier pausa “no planificada” termina en una reunión de 45 minutos. Consigue tu café y vuelve a tu escritorio sin que nadie te pille.</p>
@@ -389,11 +410,18 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
 
 <div id="rank" class="screen">
   <div class="card wide">
+    <div class="rtabs" id="rTabs" hidden><button data-t="hoy" class="on">Hoy</button><button data-t="semana">Semana</button><button data-t="salon">Salón de la Fama</button></div>
     <h2 class="big" id="rTitle">Ranking</h2>
+    <div class="rcount" id="rCount" hidden></div>
     <p class="brief" id="rBrief">Los 10 mejores tiempos de cada mapa. Cuenta solo el mejor de cada persona. Toca una fila para ver su recorrido.</p>
     <label class="msel" id="rMapRow">Mapa <select id="rMap" aria-label="Mapa del ranking"></select></label>
-    <div class="row" id="rPastRow" hidden style="margin:0 0 12px"><button id="rPast" class="ghost sm">Ver días anteriores</button><label class="msel" id="rPastPick" hidden style="margin:0">Día <select id="rPastSel" aria-label="Día del ranking"></select></label></div>
-    <div class="rscroll"><table class="rtable"><thead><tr><th class="n">#</th><th>Nombre</th><th class="n">Tiempo</th><th class="n">Visto</th><th>Nota</th><th>Fecha</th></tr></thead><tbody id="rBody"></tbody></table></div>
+    <div class="row" id="rPastRow" hidden style="margin:0 0 12px"><button id="rPast" class="ghost sm">Ver días anteriores</button><span id="rPastPick" hidden><select id="rPastSel" aria-label="Día del ranking" hidden></select><button id="rPastCal" class="sm">📅 <span id="rPastTxt"></span></button></span></div>
+    <div class="rscroll"><table class="rtable"><thead><tr><th class="n">#</th><th>Nombre</th><th class="n">Tiempo</th><th class="n">Visto</th><th>Nota</th><th class="n pts">Pts</th><th>Fecha</th></tr></thead><tbody id="rBody"></tbody></table></div>
+    <div id="rWeek" hidden>
+      <label class="msel" style="margin:0 0 12px">Semana <select id="rWeekSel" aria-label="Semana"></select></label>
+      <div class="rscroll"><table class="rtable"><thead><tr><th class="n">#</th><th>Nombre</th><th class="n" data-d="1">L</th><th class="n" data-d="2">M</th><th class="n" data-d="3">M</th><th class="n" data-d="4">J</th><th class="n" data-d="5">V</th><th class="n" id="rWeekTot">Total</th></tr></thead><tbody id="rWeekBody"></tbody></table></div>
+    </div>
+    <div id="rFame" hidden><div class="rscroll"><table class="rtable"><thead><tr><th class="n">#</th><th>Nombre</th><th class="n">Semanas ganadas</th><th>Cuáles</th></tr></thead><tbody id="rFameBody"></tbody></table></div></div>
     <div class="routeBox" id="rRouteBox" hidden><canvas id="rRoute" aria-label="Plano con el recorrido"></canvas><div class="routeCap" id="rRouteCap"></div></div>
     <p id="rMsg" role="status" style="margin:0 0 14px"></p>
     <div class="shame" id="shameBox" hidden><h3>💩 Muro de la vergüenza</h3><p class="note">Marcas borradas por hacer trampa.</p><ul id="shameList"></ul></div>
@@ -414,7 +442,7 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
     <button id="eNew" class="ghost sm">Nuevo</button>
     <button id="eImport" class="ghost sm">Importar</button>
     <button id="eCopy" class="ghost sm">Copiar código</button>
-    <span id="eDailyCtl" hidden>Cafetera con café <select id="eDailyCaf" class="sm" aria-label="Cafetera con café ese día"></select> <button id="eDailyOut" class="ghost sm">Salir del daily</button></span>
+    <span id="eDailyCtl" hidden>Cafetera con café <select id="eDailyCaf" class="sm" aria-label="Cafetera con café ese día"></select> <button id="eDailyCopy" class="ghost sm">Copiar de otro día…</button> <button id="eDailyOut" class="ghost sm">Salir del daily</button></span>
     <button id="eDailyBtn" class="ghost sm">Daily</button>
     <button id="ePlay" class="sm">Probar en 3D</button>
   </header>
@@ -829,7 +857,8 @@ async function connectDb(){
 }
 (function tryDb(n){ connectDb().then(ok=>{ if(!ok&&n<3) setTimeout(()=>tryDb(n+1),1200*(n+1)); }); })(0);
 const newId=()=>'m'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
-const hoyCLg=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago'}).format(new Date());
+let RELOJ_OFF=0; // dev puede simular otra fecha (lo define el servidor)
+const hoyCLg=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago'}).format(new Date(Date.now()+RELOJ_OFF));
 var DAILY=null; // daily de hoy: {fecha, dd, name}
 const DAILY_PFX='Daily · ';
 function dailyMapFrom(dd){ if(!dd||!dd.config) return null; const c=dd.config; let m;
@@ -1725,7 +1754,7 @@ if(ENV==='dev'||PAGE==='gestor'){ const g=document.createElement('div'); g.id='g
 const rankingOn=!!(SUPA.url&&SUPA.key);
 const dailyCache={};
 async function fetchDaily(fecha){ const k=fecha||'hoy'; if(dailyCache[k]) return dailyCache[k];
-  const dd=await supa('rpc/obtener_daily',{method:'POST',body:JSON.stringify(fecha?{p_fecha:fecha}:{})}); if(!dd||!dd.config) return null;
+  const dd=await supa('rpc/obtener_daily_e',{method:'POST',body:JSON.stringify(fecha?{p_entorno:ENV,p_fecha:fecha}:{p_entorno:ENV})}); if(!dd||!dd.config) return null;
   const mm=dailyMapFrom(dd), r={fecha:dd.fecha,dd,name:(mm&&mm.name)||DAILY_PFX+dd.fecha}; dailyCache[k]=r; dailyCache[dd.fecha]=r; return r; }
 async function loadDaily(){ try{ DAILY=await fetchDaily(null); }catch(e){ console.error(e); DAILY=null; } if(PAGE==='daily'&&!document.body.classList.contains('playing')){ try{ dailyMenu(); }catch(e){ console.error(e); } } }
 if(rankingOn&&PAGE!=='juego') setTimeout(loadDaily,0);
@@ -1748,7 +1777,13 @@ async function pickPractice(f){
   try{ const r=await fetchDaily(f); if(!r){ toast('Ese día no tiene daily.'); return; } PRACT={fecha:f,dd:r.dd}; menuPick='practica'; const m=mapById('practica'); if(m&&engine) engine.load(m.map,'practica',m.name); practiceUI(); }catch(e){ toast(netMsg(e)); } }
 $('dToday').addEventListener('click',e=>{ e.preventDefault(); PRACT=null; menuPick='daily'; practiceUI(); dailyMenu(); });
 const esFinde=()=>{ const d=new Date(hoyCLg()+'T12:00').getDay(); return d===0||d===6; };
-function dailyMenu(){ if(menuPick==='practica'&&PRACT){ practiceUI(); return; } const ok=dailyOk(); document.body.classList.toggle('finde',!ok&&esFinde()); $('startBtn').disabled=!ok||!engine; dailyBest(); practiceUI();
+async function menuExtras(){ if(PAGE!=='daily'||!rankingOn) return; const wk=$('dailyWeek'), hr=$('dailyHora'); await loadEstado();
+  const h=ESTADO&&ESTADO.horario; if(menuPick==='practica'&&PRACT){ hr.hidden=true; } else if(h){ hr.hidden=false; hr.classList.toggle('off',!ESTADO.abierto);
+    const ahora=new Date(Date.now()+RELOJ_OFF), ab=new Date(h.abre); hr.textContent=(ESTADO.simulado?'🧪 Fecha simulada: '+new Date(ESTADO.hoy+'T12:00').toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'})+'. ':'')+(ESTADO.abierto?`🕘 El daily suma puntos hasta las ${h.cierra_txt}.`:ahora<ab?`🕘 El daily abre a las ${h.abre_txt}. Puedes jugarlo antes, pero la marca no entra al ranking.`:`🕘 El daily de hoy ya cerró (${h.cierra_txt}). Puedes jugarlo, pero la marca no entra al ranking.`); }
+  else hr.hidden=true;
+  try{ const w=await supa('rpc/ranking_semana',{method:'POST',body:JSON.stringify({p_entorno:ENV})}); const f=w&&w.filas&&w.filas[0];
+    if(f){ wk.hidden=false; wk.textContent=''; wk.append('👑 Va ganando la semana: '); const b=document.createElement('b'); b.textContent=String(f.nombre); wk.append(b,` · ${f.total} pts`); } else wk.hidden=true; }catch(e){ wk.hidden=true; } }
+function dailyMenu(){ if(menuPick==='practica'&&PRACT){ practiceUI(); menuExtras(); return; } menuExtras(); const ok=dailyOk(); document.body.classList.toggle('finde',!ok&&esFinde()); $('startBtn').disabled=!ok||!engine; dailyBest(); practiceUI();
   $('dailyHead').textContent=ok?'Daily de hoy · '+new Date(DAILY.fecha+'T12:00').toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'}):esFinde()?'Hoy no hay daily':'Hoy no hay daily programado. Vuelve más tarde.';
   if(ok&&engine&&document.body.classList.contains('page-daily')&&!document.body.classList.contains('playing')){ menuPick='daily'; const m=mapById('daily'); engine.load(m.map,'daily',m.name); } }
 /* Etapas oficiales editadas en la nube, separadas por ambiente: dev → mapas_dev (libre), prod → mapas_prod (solo con la clave del gestor). */
@@ -1780,6 +1815,8 @@ async function supa(path,opts){
   if(!r.ok){ let m=''; try{ m=(await r.json()).message||''; }catch(e){} const err=new Error('HTTP '+r.status+' '+m); err.status=r.status; err.server=m; throw err; }
   const txt=await r.text(); return txt?JSON.parse(txt):null;
 }
+async function dailyList(fecha){ const rows=await supa('rpc/ranking_dia',{method:'POST',body:JSON.stringify({p_entorno:ENV,p_fecha:fecha})}); return Array.isArray(rows)?rows:[]; }
+let ESTADO=null; async function loadEstado(){ try{ ESTADO=await supa('rpc/estado_juego',{method:'POST',body:JSON.stringify({p_entorno:ENV})}); RELOJ_OFF=ESTADO&&ESTADO.simulado?Date.parse(ESTADO.ahora)-Date.now():0; }catch(e){ ESTADO=null; } return ESTADO; }
 async function bestList(mapa){
   const rows=await supa(SUPA.table+'?select=id,nombre,tiempo,visto,estrellas,creado&mapa=eq.'+encodeURIComponent(mapa)+'&order=tiempo.asc,estrellas.desc,visto.asc,creado.asc&limit=1000');
   const seen=new Set(), out=[]; for(const r of (Array.isArray(rows)?rows:[])){ const k=String(r.nombre||'').trim().toLowerCase(); if(!k||seen.has(k)) continue; seen.add(k); out.push(r); } return out;
@@ -1792,6 +1829,8 @@ function fillRows(tbody,rows,me,withDate,onPick){
       tr.addEventListener('click',go); tr.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }); } if(me&&String(r.nombre).trim().toLowerCase()===me.n.toLowerCase()&&Math.abs(Number(r.tiempo)-me.t)<0.011) tr.classList.add('me');
     const td=(t,c)=>{ const x=document.createElement('td'); if(c) x.className=c; x.textContent=t; tr.appendChild(x); };
     td(String(r.pos||i+1),'n'); td(String(r.nombre||'')); td(fmt2(Number(r.tiempo)||0),'n'); td(String(r.visto??0),'n'); td('★'.repeat(clamp(Number(r.estrellas)||1,1,3)));
+    if(r.puntos!=null){ const x=document.createElement('td'); x.className='n pts'; x.textContent=String(r.puntos); if(r.bonus>0){ const b=document.createElement('span'); b.className='bon'; b.textContent='+'+r.bonus+'★'; b.title='Bonus por podio sin ser visto'; x.appendChild(b); } tr.appendChild(x); }
+    else if(tbody.id==='rBody'){ const x=document.createElement('td'); x.className='n pts'; tr.appendChild(x); }
     if(withDate) td(r.creado?new Date(r.creado).toLocaleString('es-CL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/Santiago'}).replace(',',''):'','n');
     tbody.appendChild(tr); });
 }
@@ -1851,7 +1890,9 @@ async function showRemoteRoute(r,mapName,w){
   let map=(w==='w'&&lastMap&&lastMap.name===mapName)?lastMap:routeMapByName(mapName);
   if(!map&&String(mapName).startsWith(DAILY_PFX)){ try{ const r=await fetchDaily(mapName.slice(DAILY_PFX.length)); map=r&&dailyMapFrom(r.dd); }catch(e){} }
   const box=$(w+'RouteBox'), cap=$(w+'RouteCap'); box.hidden=false; cap.textContent='Cargando recorrido…';
-  try{ const rows=await supa(SUPA.table+'?select=ruta&id=eq.'+encodeURIComponent(r.id)); const ruta=rows&&rows[0]&&rows[0].ruta;
+  try{ const res=await supa('rpc/ruta_puntaje',{method:'POST',body:JSON.stringify({p_entorno:ENV,p_id:r.id,p_token:myToken||null})});
+    if(res&&res.bloqueado){ cap.textContent=`🔒 El recorrido de ${String(r.nombre||'')} se podrá ver cuando cierre el daily${res.cierra?' ('+res.cierra+')':''}.`; $(w+'Route').style.height='0px'; return; }
+    const ruta=res&&res.ruta;
     const title=`Recorrido de ${String(r.nombre||'')} · ${fmt2(Number(r.tiempo)||0)}`;
     if(!map){ cap.textContent='Este mapa no está disponible en este navegador.'; $(w+'Route').style.height='0px'; return; }
     if(!Array.isArray(ruta)||ruta.length<2){ cap.textContent=`${String(r.nombre||'')}: este puntaje es de antes de que se guardaran los recorridos.`; $(w+'Route').style.height='0px'; return; }
@@ -1945,7 +1986,7 @@ async function loadShame(mapa){ const box=$('shameBox'), ul=$('shameList');
       sm.textContent=' · '+donde+(r.tiempo!=null?' · '+fmt2(Number(r.tiempo)):'')+' — '+String(r.motivo); t.append(b,sm); li.append(poo,t); ul.appendChild(li); } }catch(e){ box.hidden=true; } }
 async function loadRank(){
   const m=PAGE==='daily'?RK.mapa:$('rMap').value; loadShame(m); if(!m){ $('rBody').textContent=''; $('rMsg').textContent='Hoy no hay daily programado.'; return; } $('rMsg').textContent='Cargando…'; $('rBody').textContent='';
-  try{ const list=await bestList(m); fillRows($('rBody'),list.slice(0,10),myName?{n:myName,t:-1}:null,true,r=>showRemoteRoute(r,m,'r')); $('rRouteBox').hidden=true;
+  try{ const isD=PAGE==='daily'&&m.startsWith(DAILY_PFX); const list=isD?await dailyList(m.slice(DAILY_PFX.length)):await bestList(m); fillRows($('rBody'),isD?list:list.slice(0,10),myName?{n:myName,t:-1}:null,true,r=>showRemoteRoute(r,m,'r')); $('rRouteBox').hidden=true;
     if(myName){ const pos=list.findIndex(r=>String(r.nombre).trim().toLowerCase()===myName.toLowerCase())+1; [...$('rBody').children].forEach((tr,i)=>{ if(i===pos-1) tr.classList.add('me'); }); }
     $('rMsg').textContent=list.length?`${list.length} jugador${list.length===1?'':'es'} en este mapa.`:'Todavía nadie se anota en este mapa. ¡Sé el primero!'; }
   catch(e){ $('rMsg').textContent=netMsg(e); }
@@ -1954,25 +1995,67 @@ if(rankingOn){
   $('rankBtn').hidden=false;
   $('rankBtn').addEventListener('click',()=>{
     if(PAGE==='daily'){
-      if(menuPick==='practica'&&PRACT){ const d=PDIAS.find(x=>x.fecha===PRACT.fecha); if(d){ fillPastSel(PDIAS,d.fecha); RK.past=true; RK.fecha=d.fecha; RK.mapa=d.mapa; dailyRankUI(); showScreen('rank'); loadRank(); return; } }
-      RK.past=false; RK.mapa=dailyOk()?DAILY.name:''; dailyRankUI(); showScreen('rank'); if(!dailyOk()){ $('rPast').click(); return; } loadRank(); return; }
+      if(menuPick==='practica'&&PRACT){ const d=PDIAS.find(x=>x.fecha===PRACT.fecha); if(d){ fillPastSel(PDIAS,d.fecha); RK.past=true; RK.fecha=d.fecha; RK.mapa=d.mapa; $('rTabs').hidden=false; RKV.semanas=null; showScreen('rank'); loadEstado().then(()=>rkTab('hoy')); return; } }
+      $('rTabs').hidden=false; RKV.semanas=null; RK.past=false; RK.mapa=dailyOk()?DAILY.name:''; showScreen('rank'); loadEstado().then(()=>{ rkTab('hoy'); if(!dailyOk()) $('rPast').click(); }); return; }
     const sel=$('rMap'), names=[...new Set([...Object.values(BUILTIN).map(b=>b.name),...sortedDocs().map(([,d])=>d.name)])];
     sel.textContent=''; for(const n of names){ const o=document.createElement('option'); o.value=n; o.textContent=n; sel.appendChild(o); }
     const cur=mapById(menuPick); if(cur&&names.includes(cur.name)) sel.value=cur.name; showScreen('rank'); loadRank(); });
   // daily: ranking de hoy y, con un botón, el de días anteriores
   const fechaLarga=f=>new Date(f+'T12:00').toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short'});
-  function fillPastSel(dias,fecha){ RK.dias=dias; const sel=$('rPastSel'); sel.textContent=''; dias.forEach((d,i)=>{ const o=document.createElement('option'); o.value=String(i); o.textContent=fechaLarga(d.fecha); sel.appendChild(o); }); const k=dias.findIndex(d=>d.fecha===fecha); if(k>=0) sel.value=String(k); }
-  function dailyRankUI(){ $('rMapRow').hidden=true; $('rPastRow').hidden=false; $('rPastPick').hidden=!RK.past; $('rPast').textContent='Ver días anteriores'; $('rPast').hidden=!!RK.past;
+  function fillPastSel(dias,fecha){ RK.dias=dias; const sel=$('rPastSel'); sel.textContent=''; dias.forEach((d,i)=>{ const o=document.createElement('option'); o.value=String(i); o.textContent=fechaLarga(d.fecha); sel.appendChild(o); }); const k=dias.findIndex(d=>d.fecha===fecha); if(k>=0) sel.value=String(k); $('rPastTxt').textContent=fechaLarga(fecha); }
+  $('rPastCal').addEventListener('click',()=>{ const cur=RK.fecha; openPlayCal(RK.dias,f=>{ const k=RK.dias.findIndex(d=>d.fecha===f); if(k<0) return; $('rPastSel').value=String(k); $('rPastTxt').textContent=fechaLarga(f); $('rPastSel').dispatchEvent(new Event('change')); }, 'Elige el día cuyo ranking quieres ver. Los días en verde tienen daily.', cur); });
+  function dailyRankUI(){ $('rMapRow').hidden=true; $('rPastRow').hidden=false; $('rPastPick').hidden=!RK.past; $('rPast').textContent=RK.past?'← Volver a hoy':'Ver días anteriores'; $('rPast').hidden=RK.past&&!dailyOk();
     $('rTitle').textContent=RK.past?'Ranking del '+fechaLarga(RK.fecha||''):'Ranking de hoy';
-    $('rBrief').textContent=(RK.past?'Los 10 mejores tiempos de ese día.':'Los 10 mejores tiempos del daily de hoy.')+' Cuenta solo el mejor de cada persona. Toca una fila para ver su recorrido.'; }
+    const h=ESTADO&&ESTADO.horario, cierre=!RK.past&&h?` Se puede jugar hasta las ${h.cierra_txt}; los recorridos de los demás se ven al cierre.`:'';
+    $('rBrief').textContent=(RK.past?'Ranking de ese día con los puntos que repartió.':'Ranking del daily de hoy con los puntos que lleva cada uno.')+' Cuenta solo el mejor de cada persona. Toca una fila para ver su recorrido.'+cierre; }
+  // cuenta regresiva al cierre del daily (pestaña Hoy)
+  let rCountT=0;
+  function rCountTick(){ const el=$('rCount'), h=ESTADO&&ESTADO.horario, on=$('rank').classList.contains('show')&&RKV.t==='hoy'&&!RK.past&&!!h;
+    if(!on){ el.hidden=true; clearInterval(rCountT); rCountT=0; return; }
+    const now=Date.now()+RELOJ_OFF, ab=Date.parse(h.abre), ci=Date.parse(h.cierra), hms=ms=>{ const t=Math.max(0,Math.floor(ms/1000)), H=Math.floor(t/3600), M=Math.floor(t%3600/60), S=t%60; return (H?H+'h ':'')+String(M).padStart(H?2:1,'0')+'m '+String(S).padStart(2,'0')+'s'; };
+    el.hidden=false; el.textContent=''; el.classList.toggle('off',now>=ci);
+    if(now<ab){ el.append('⏳ Abre en '); const b=document.createElement('b'); b.textContent=hms(ab-now); el.append(b,` (a las ${h.abre_txt})`); }
+    else if(now<ci){ el.append('⏳ Los resultados se cierran en '); const b=document.createElement('b'); b.textContent=hms(ci-now); el.append(b,` (a las ${h.cierra_txt})`); }
+    else { el.append(`🔒 Resultados cerrados a las ${h.cierra_txt}. Ya se pueden ver todos los recorridos.`); clearInterval(rCountT); rCountT=0; } }
+  function rCountStart(){ clearInterval(rCountT); rCountT=setInterval(rCountTick,1000); rCountTick(); }
+  // pestañas Hoy / Semana / Salón de la Fama
+  const RKV={t:'hoy',semanas:null};
+  function rkTab(t){ RKV.t=t; for(const b of $('rTabs').children) b.classList.toggle('on',b.dataset.t===t);
+    const hoy=t==='hoy'; for(const id of ['rPastRow']) $(id).hidden=!hoy; $('rBody').closest('.rscroll').hidden=!hoy; $('rWeek').hidden=t!=='semana'; $('rFame').hidden=t!=='salon'; $('rRouteBox').hidden=true; $('shameBox').hidden=!hoy||$('shameBox').hidden;
+    rCountStart(); if(hoy){ dailyRankUI(); loadRank(); } else if(t==='semana') loadWeek(); else loadFame(); }
+  for(const b of $('rTabs').children) b.addEventListener('click',()=>{ if(b.dataset.t==='hoy'&&RKV.t==='hoy'&&RK.past&&dailyOk()){ RK.past=false; RK.mapa=DAILY.name; } rkTab(b.dataset.t); });
+  const semTxt=l=>{ const a=new Date(l+'T12:00'), b=new Date(a); b.setDate(a.getDate()+4); const f=d=>d.toLocaleDateString('es-CL',{day:'numeric',month:'short'}); return `${f(a)} al ${f(b)}`; };
+  async function loadWeek(lunes){ $('rTitle').textContent='Ranking semanal'; $('rMsg').textContent='Cargando…'; $('rWeekBody').textContent='';
+    try{ if(!RKV.semanas){ const ant=await supa('rpc/semanas_anteriores',{method:'POST',body:JSON.stringify({p_entorno:ENV})})||[]; const l0=ESTADO&&ESTADO.lunes; RKV.semanas=(l0?[l0]:[]).concat(ant.filter(x=>x!==l0));
+        const sel=$('rWeekSel'); sel.textContent=''; RKV.semanas.forEach((l,i)=>{ const o=document.createElement('option'); o.value=l; o.textContent=(i===0&&l===(ESTADO&&ESTADO.lunes)?'Esta semana · ':'')+semTxt(l); sel.appendChild(o); }); }
+      const l=lunes||$('rWeekSel').value||null; const w=await supa('rpc/ranking_semana',{method:'POST',body:JSON.stringify(l?{p_entorno:ENV,p_lunes:l}:{p_entorno:ENV})});
+      const cierre=w.cierre?new Date(w.cierre).toLocaleString('es-CL',{weekday:'long',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/Santiago'}):'';
+      $('rBrief').textContent=w.cerrada?`Semana del ${semTxt(w.lunes)} · cerrada.`:`Semana del ${semTxt(w.lunes)} · en curso, cierra el ${cierre}. Los puntos del día se van actualizando con cada marca.`;
+      const ab=new Set((w.abiertos||[]).map(Number)); for(const th of $('rWeekBody').closest('table').querySelectorAll('th[data-d]')){ const d=Number(th.dataset.d); th.classList.toggle('prov',ab.has(d)); th.textContent=['','L','M','M','J','V'][d]+(ab.has(d)?' ⏳':''); }
+      $('rWeekTot').textContent=ab.size?'Total (preliminar)':'Total';
+      const tb=$('rWeekBody'), me=(myName||'').trim().toLowerCase();
+      for(const r of w.filas){ const tr=document.createElement('tr'); if(me&&String(r.nombre).trim().toLowerCase()===me) tr.classList.add('me');
+        const td=(t,c)=>{ const x=document.createElement('td'); if(c) x.className=c; x.textContent=t; tr.appendChild(x); return x; };
+        td(String(r.pos)+(w.cerrada&&r.pos===1?' 👑':''),'n'); td(String(r.nombre));
+        for(let d=1;d<=5;d++){ const v=r.dias&&r.dias[String(d)], x=td('','n wk'+(ab.has(d)?' prov':'')); if(v){ const b=document.createElement('b'); b.textContent=String(v.puntos); x.appendChild(b); x.title=`${v.pos}° lugar`+(ab.has(d)?' (preliminar: el día sigue abierto)':''); if(v.bonus>0){ const s=document.createElement('span'); s.className='bon'; s.textContent='★'; x.appendChild(s); } } else x.textContent='–'; }
+        td(String(r.total),'n tot'); tb.appendChild(tr); }
+      $('rMsg').textContent=w.filas.length?'★ = bonus por quedar en el podio sin ser visto.'+(ab.size?' ⏳ = día en curso: puntos preliminares según el ranking del daily, pueden cambiar hasta el cierre.':''):'Todavía nadie suma puntos esta semana.'; }
+    catch(e){ $('rMsg').textContent=netMsg(e); } }
+  $('rWeekSel').addEventListener('change',()=>loadWeek($('rWeekSel').value));
+  async function loadFame(){ $('rTitle').textContent='Salón de la Fama'; $('rBrief').textContent='Ganadores de cada semana cerrada, ordenados por cuántas semanas han ganado.'; $('rMsg').textContent='Cargando…'; const tb=$('rFameBody'); tb.textContent='';
+    try{ const rows=await supa('rpc/salon_fama',{method:'POST',body:JSON.stringify({p_entorno:ENV})})||[];
+      for(const r of rows){ const tr=document.createElement('tr'); const td=(t,c)=>{ const x=document.createElement('td'); if(c) x.className=c; x.textContent=t; tr.appendChild(x); return x; };
+        td(String(r.pos)+(r.pos===1?' 👑':''),'n'); td(String(r.nombre)); td(String(r.veces),'n'); td(r.semanas.map(x=>semTxt(x.lunes)+' ('+x.total+' pts)').join(' · '),'fw'); tb.appendChild(tr); }
+      $('rMsg').textContent=rows.length?'':'Todavía no termina ninguna semana.'; }
+    catch(e){ $('rMsg').textContent=netMsg(e); } }
   $('rPast').addEventListener('click',async()=>{
-    if(RK.past){ RK.past=false; RK.mapa=dailyOk()?DAILY.name:''; dailyRankUI(); loadRank(); return; }
+    if(RK.past){ RK.past=false; RK.mapa=dailyOk()?DAILY.name:''; dailyRankUI(); loadRank(); rCountStart(); return; }
     let dias=[]; try{ dias=await supa('rpc/daily_anteriores',{method:'POST',body:'{}'})||[]; }catch(e){ $('rMsg').textContent=netMsg(e); return; }
     if(!dias.length){ $('rMsg').textContent='Todavía no hay días anteriores.'; return; }
     fillPastSel(dias,dias[0].fecha);
-    RK.past=true; RK.fecha=dias[0].fecha; RK.mapa=dias[0].mapa; dailyRankUI(); loadRank(); });
-  $('rPastSel').addEventListener('change',()=>{ const d=RK.dias[Number($('rPastSel').value)]; if(!d) return; RK.fecha=d.fecha; RK.mapa=d.mapa; dailyRankUI(); loadRank(); });
-  $('rMap').addEventListener('change',loadRank); $('rRefresh').addEventListener('click',loadRank); $('rBack').addEventListener('click',()=>showScreen('menu'));
+    RK.past=true; RK.fecha=dias[0].fecha; RK.mapa=dias[0].mapa; dailyRankUI(); loadRank(); rCountTick(); });
+  $('rPastSel').addEventListener('change',()=>{ setTimeout(rCountTick,0); const d=RK.dias[Number($('rPastSel').value)]; if(!d) return; RK.fecha=d.fecha; RK.mapa=d.mapa; dailyRankUI(); loadRank(); });
+  $('rMap').addEventListener('change',loadRank); $('rRefresh').addEventListener('click',()=>{ if(PAGE==='daily'&&RKV.t==='semana') loadWeek($('rWeekSel').value); else if(PAGE==='daily'&&RKV.t==='salon') loadFame(); else loadRank(); }); $('rBack').addEventListener('click',()=>showScreen('menu'));
 }
 
 /* ================= editor ================= */
@@ -2072,19 +2155,21 @@ async function dailyLoadList(){ $('dMsg').textContent='Cargando…';
   try{ const rows=await dailyRpc('listar_daily')||[]; DCAL.list=new Map(rows.map(r=>[r.fecha,r.config])); DCAL.loaded=true; $('dKeyRow').hidden=true; $('dMsg').textContent=DCAL.list.size?`${DCAL.list.size} día${DCAL.list.size===1?'':'s'} programado${DCAL.list.size===1?'':'s'}.`:'Todavía no hay días programados.'; }
   catch(e){ DCAL.loaded=false; $('dKeyRow').hidden=false; $('dMsg').textContent=DKEY?netMsg(e):'Escribe la clave para ver y programar los días.'; }
   renderCal(); }
-function renderCal(){ const g=$('dGrid'); g.textContent=''; const {y,m}=DCAL, first=new Date(y,m,1), days=new Date(y,m+1,0).getDate(), off=(first.getDay()+6)%7, hoy=hoyCL();
+function renderCal(){ const g=$('dGrid'); g.textContent=''; const {y,m}=DCAL, first=new Date(y,m,1), days=new Date(y,m+1,0).getDate(), off=(first.getDay()+6)%7, hoy=hoyCLg();
   $('dMonth').textContent=first.toLocaleDateString('es-CL',{month:'long',year:'numeric'});
   for(const w of ['lu','ma','mi','ju','vi','sá','do']){ const d=document.createElement('div'); d.className='dw'; d.textContent=w; g.appendChild(d); }
   for(let i=0;i<off;i++) g.appendChild(document.createElement('div'));
   for(let d=1;d<=days;d++){ const f=ymd(y,m,d), b=document.createElement('button'); b.textContent=String(d);
-    if(DCAL.mode==='play'){ const ok=DCAL.allowed.has(f); if(ok) b.classList.add('on'); if(f===hoy) b.classList.add('today'); if(f<hoy) b.classList.add('past');
-      b.title=ok?'Jugar este día':f>=hoy?'Todavía no':'Sin daily'; b.disabled=!ok; b.addEventListener('click',()=>{ $('dailyCal').hidden=true; if(DCAL.onPick) DCAL.onPick(f); }); g.appendChild(b); continue; }
+    if(DCAL.mode==='copy'){ const ok=DCAL.list.has(f)&&f!==(E.daily&&E.daily.fecha); if(ok) b.classList.add('on'); if(f===hoy) b.classList.add('today'); if(f<hoy) b.classList.add('past');
+      b.title=ok?'Copiar el mapa de este día':'Sin daily programado'; b.disabled=!ok; b.addEventListener('click',()=>{ $('dailyCal').hidden=true; copyDailyFrom(f); }); g.appendChild(b); continue; }
+    if(DCAL.mode==='play'){ const ok=DCAL.allowed.has(f); if(ok) b.classList.add('on'); if(f===hoy) b.classList.add('today'); if(f<hoy) b.classList.add('past'); if(DCAL.sel&&f===DCAL.sel) b.classList.add('selday');
+      b.title=ok?(DCAL.sel!=null&&DCAL.sel!==''?'Ver este día':'Jugar este día'):f>=hoy?'Todavía no':'Sin daily'; b.disabled=!ok; b.addEventListener('click',()=>{ $('dailyCal').hidden=true; if(DCAL.onPick) DCAL.onPick(f); }); g.appendChild(b); continue; }
     if(DCAL.list.has(f)) b.classList.add('on'); if(f===hoy) b.classList.add('today'); if(f<hoy) b.classList.add('past');
     b.title=DCAL.list.has(f)?'Programado':'Sin programar'; b.disabled=!DCAL.loaded; b.addEventListener('click',()=>enterDaily(f)); g.appendChild(b); } }
 // el mismo calendario, para elegir un día anterior y jugarlo como práctica
-function openPlayCal(dias,onPick){ DCAL.mode='play'; DCAL.allowed=new Set(dias.map(d=>d.fecha)); DCAL.onPick=onPick;
-  const [y,m]=(dias[0]?dias[0].fecha:hoyCL()).split('-').map(Number); DCAL.y=y; DCAL.m=m-1;
-  $('dNote').textContent='Elige un día anterior para jugarlo como práctica. Los días en verde tienen daily; la marca se guarda pero no entra al ranking.';
+function openPlayCal(dias,onPick,nota,sel){ DCAL.mode='play'; DCAL.allowed=new Set(dias.map(d=>d.fecha)); DCAL.onPick=onPick; DCAL.sel=sel||'';
+  const [y,m]=(sel||(dias[0]?dias[0].fecha:hoyCL())).split('-').map(Number); DCAL.y=y; DCAL.m=m-1;
+  $('dNote').textContent=nota||'Elige un día anterior para jugarlo como práctica. Los días en verde tienen daily; la marca se guarda pero no entra al ranking.';
   $('dKeyRow').hidden=true; $('dClose').hidden=false; $('dMsg').textContent=dias.length+(dias.length===1?' día disponible.':' días disponibles.'); $('dailyCal').hidden=false; renderCal(); }
 function openDailyCal(){ DCAL.mode='edit'; $('dNote').textContent='Daily de la Etapa 3. Elige un día para programar el plano, el inicio, la cafetera con café y las rutas de los jefes. Los días sin programar usan uno de los programados al azar.'; $('dClose').hidden=!E.daily;
   const [y,m]=hoyCL().split('-').map(Number); if(!DCAL.y){ DCAL.y=y; DCAL.m=m-1; } $('dailyCal').hidden=false; $('dKey').value=''; renderCal(); dailyLoadList(); }
@@ -2092,7 +2177,7 @@ $('eDailyBtn').addEventListener('click',openDailyCal);
 $('dClose').addEventListener('click',()=>{ $('dailyCal').hidden=true; });
 $('dPrev').addEventListener('click',()=>{ DCAL.m--; if(DCAL.m<0){ DCAL.m=11; DCAL.y--; } renderCal(); });
 $('dNext').addEventListener('click',()=>{ DCAL.m++; if(DCAL.m>11){ DCAL.m=0; DCAL.y++; } renderCal(); });
-function gShow(w){ $('gHome').hidden=!w; for(const [id,k] of [['gLogin','login'],['gMenu','menu'],['gUsers','users']]) $(id).hidden=w!==k; if(w==='login'){ $('gKey').value=''; $('gMsg').textContent=''; setTimeout(()=>$('gKey').focus(),50); } }
+function gShow(w){ $('gHome').hidden=!w; for(const [id,k] of [['gLogin','login'],['gMenu','menu'],['gUsers','users'],['gCfg','cfg']]) $(id).hidden=w!==k; if(w==='login'){ $('gKey').value=''; $('gMsg').textContent=''; setTimeout(()=>$('gKey').focus(),50); } }
 $('gKeyOk').addEventListener('click',async()=>{ const k=$('gKey').value.trim(); if(!k) return; $('gMsg').textContent='Revisando…';
   try{ await supa('rpc/listar_usuarios',{method:'POST',body:JSON.stringify({p_clave:k})}); DKEY=k; gShow('menu'); }catch(e){ $('gMsg').textContent=/Clave/i.test(e.server||'')?'Contraseña incorrecta.':netMsg(e); } });
 $('gKey').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') $('gKeyOk').click(); });
@@ -2100,6 +2185,36 @@ $('gOut').addEventListener('click',e=>{ e.preventDefault(); DKEY=''; $('dailyCal
 $('gGoDaily').addEventListener('click',()=>{ gShow(null); openDailyCal(); });
 $('dHome').addEventListener('click',()=>{ if(typeof flushSave==='function') flushSave(); $('dailyCal').hidden=true; gShow('menu'); });
 $('gUBack').addEventListener('click',()=>gShow('menu'));
+// ---- Horarios y puntos
+const GDIAS=['Lunes','Martes','Miércoles','Jueves','Viernes'];
+async function gCfgLoad(){ $('gCMsg').textContent='Cargando…';
+  try{ const r=await supa('rpc/config_gestor',{method:'POST',body:JSON.stringify({p_clave:DKEY})}); const c=r.config||{}, box=$('gCHor'); box.textContent='';
+    GDIAS.forEach((n,i)=>{ const k=String(i+1), h=c.horarios&&c.horarios[k], d=document.createElement('div'); d.className='gd';
+      d.innerHTML=`<label><input type="checkbox" data-k="${k}"> ${n}</label><input type="time" data-a="${k}"> a <input type="time" data-c="${k}">`;
+      const cb=d.querySelector('input[type=checkbox]'), a=d.querySelector('[data-a]'), z=d.querySelector('[data-c]'); cb.checked=!!h; a.value=h?h[0]:'08:30'; z.value=h?h[1]:'18:30';
+      const sync=()=>{ a.disabled=z.disabled=!cb.checked; }; cb.addEventListener('change',sync); sync(); box.appendChild(d); });
+    $('gCPts').value=(c.puntos||[]).join(', '); $('gCBonus').value=c.bonus??5; $('gCPart').value=c.participacion??1;
+    const tb=$('gEBody'); tb.textContent='';
+    for(const e of r.excepciones||[]){ const tr=document.createElement('tr'); const td=t=>{ const x=document.createElement('td'); x.textContent=t; tr.appendChild(x); return x; };
+      td(new Date(e.fecha+'T12:00').toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short',year:'numeric'})); td(e.cerrado?'Cerrado':`${e.abre} a ${e.cierra}`); td(e.nota||'');
+      const b=document.createElement('button'); b.className='sm ghost'; b.textContent='Quitar'; b.addEventListener('click',async()=>{ try{ await supa('rpc/borrar_excepcion',{method:'POST',body:JSON.stringify({p_clave:DKEY,p_fecha:e.fecha})}); gCfgLoad(); }catch(err){ $('gCMsg').textContent=netMsg(err); } }); td('').appendChild(b); tb.appendChild(tr); }
+    if(!(r.excepciones||[]).length){ const tr=document.createElement('tr'); const x=document.createElement('td'); x.colSpan=4; x.className='note'; x.textContent='Sin excepciones.'; tr.appendChild(x); tb.appendChild(tr); }
+    $('gCMsg').textContent=''; }catch(e){ $('gCMsg').textContent=netMsg(e); } }
+$('gGoCfg').addEventListener('click',()=>{ gShow('cfg'); gCfgLoad(); });
+$('gCBack').addEventListener('click',()=>gShow('menu'));
+$('gECerr').addEventListener('change',()=>{ $('gEAbre').disabled=$('gECierra').disabled=$('gECerr').checked; });
+$('gCSave').addEventListener('click',async()=>{ const horarios={};
+  for(const cb of $('gCHor').querySelectorAll('input[type=checkbox]')){ if(!cb.checked) continue; const k=cb.dataset.k, a=$('gCHor').querySelector(`[data-a="${k}"]`).value, z=$('gCHor').querySelector(`[data-c="${k}"]`).value;
+    if(!a||!z||a>=z){ $('gCMsg').textContent=`Revisa el horario del ${GDIAS[k-1].toLowerCase()}: la hora de cierre debe ser después de la de apertura.`; return; } horarios[k]=[a,z]; }
+  const puntos=$('gCPts').value.split(/[,;\s]+/).filter(Boolean).map(Number); if(!puntos.length||puntos.some(n=>!Number.isFinite(n)||n<0)){ $('gCMsg').textContent='Los puntos deben ser números separados por coma.'; return; }
+  $('gCMsg').textContent='Guardando…';
+  try{ await supa('rpc/guardar_config_juego',{method:'POST',body:JSON.stringify({p_clave:DKEY,p_config:{horarios,puntos,bonus:Number($('gCBonus').value)||0,participacion:Number($('gCPart').value)||0}})}); $('gCMsg').textContent='Guardado ✓'; }
+  catch(e){ $('gCMsg').textContent=netMsg(e); } });
+$('gEAdd').addEventListener('click',async()=>{ const f=$('gEFecha').value; if(!f){ $('gCMsg').textContent='Elige una fecha para la excepción.'; return; } const cerr=$('gECerr').checked;
+  if(!cerr&&$('gEAbre').value>=$('gECierra').value){ $('gCMsg').textContent='La hora de cierre debe ser después de la de apertura.'; return; }
+  try{ await supa('rpc/guardar_excepcion',{method:'POST',body:JSON.stringify({p_clave:DKEY,p_fecha:f,p_cerrado:cerr,p_abre:$('gEAbre').value,p_cierra:$('gECierra').value,p_nota:$('gENota').value.trim()||null})}); $('gENota').value=''; gCfgLoad(); }
+  catch(e){ $('gCMsg').textContent=netMsg(e); } });
+for(const id of ['gCPts','gCBonus','gCPart','gENota']) $(id).addEventListener('keydown',e=>e.stopPropagation());
 let GU=[];
 function gURender(){ const f=$('gUFilter').value.trim().toLowerCase(), tb=$('gUBody'); tb.textContent='';
   const list=GU.filter(u=>!f||String(u.nombre).toLowerCase().includes(f)); $('gUCount').textContent=GU.length+' usuario'+(GU.length===1?'':'s');
@@ -2131,6 +2246,14 @@ function saveDailyNow(){ const d=E.daily; if(!d) return; const map=clone(E.map);
   dailyRpc('guardar_daily',{p_fecha:d.fecha,p_config:cfg}).then(()=>{ DCAL.list.set(d.fecha,cfg); d.nuevo=false; delete dailyCache[d.fecha]; delete dailyCache.hoy; if(!DAILY||DAILY.fecha===d.fecha||d.fecha===hoyCL()){ DAILY=null; loadDaily(); } say('Daily guardado'); })
     .catch(e=>{ say(/Clave/i.test(e.server||'')?'Clave incorrecta: abre «Daily» y escríbela de nuevo':'No se pudo guardar el daily: '+netMsg(e)); }); }
 $('eDailyCaf').addEventListener('change',()=>{ if(!E.daily) return; E.daily.cafetera=Number($('eDailyCaf').value)||0; E.dirty=true; flushSave(); draw(); });
+function copyDailyFrom(f){ const d=E.daily, src=DCAL.list.get(f); if(!d||!src) return;
+  const s0=JSON.stringify(E.map); if(E.undo[E.undo.length-1]!==s0){ E.undo.push(s0); if(E.undo.length>120) E.undo.shift(); } E.redo=[];
+  const map=cfgMap(src); E.map=map; E.sel=null; E.multi=null; E.boss=0; d.cafetera=Math.min(Number(src.cafetera)||0,map.obj.machines.length-1);
+  E.dirty=true; changed(); refreshEditorUI(); fit(); draw(); flushSave();
+  toast(`Copiado el mapa del ${fechaCorta(f)} (plano, inicio, cafetera y jefes). Se guardó para el ${fechaCorta(d.fecha)}; puedes deshacer con Ctrl+Z.`,5); }
+$('eDailyCopy').addEventListener('click',()=>{ if(!E.daily) return; flushSave(); DCAL.mode='copy';
+  $('dNote').textContent=`Elige el día cuyo mapa quieres copiar al ${fechaCorta(E.daily.fecha)}. Se reemplaza el plano, el inicio, la cafetera con café y las rutas de los jefes.`;
+  $('dKeyRow').hidden=true; $('dClose').hidden=false; $('dMsg').textContent='Días en verde: programados.'; $('dailyCal').hidden=false; renderCal(); });
 $('eDailyOut').addEventListener('click',()=>{ flushSave(); E.daily=null; loadIntoEditor('etapa3'); });
 function recompute(){ E.L=layout(E.map); clearTimeout(E.valT); E.valT=setTimeout(runValidate,250); }
 function runValidate(){ try{ E.warns=validate(E.map,E.L); }catch(e){ console.error(e); E.warns=[]; } renderWarns(); draw(); }
