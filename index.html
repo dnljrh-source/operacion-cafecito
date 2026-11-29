@@ -254,7 +254,7 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
 .sensRow{display:flex;align-items:center;gap:12px;margin:4px 0 18px;font-weight:600;flex-wrap:wrap}.sensRow input{flex:1;min-width:160px;accent-color:var(--accent)}.sensRow b{min-width:44px;color:var(--accent)}
 .rtabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}.rtabs button{padding:7px 14px;font-size:14px;background:rgba(255,255,255,.08);color:#fff;box-shadow:none}.rtabs button.on{background:var(--accent);color:#1b1f27}
 .rtable .pts{display:none}body.page-daily #rank .rtable .pts{display:table-cell}.rtable .bon{color:var(--accent);font-size:12px;margin-left:3px}
-.rtable td.wk{color:var(--muted)}.rtable td.wk b{color:#fff;font-weight:600}.rtable td.tot{font-weight:700;color:var(--accent)}
+.rtable td.wk{color:var(--muted)}.rtable td.prov b,.rtable th.prov{color:#7fd3ff}.rtable td.prov b{font-style:italic}.rtable td.wk b{color:#fff;font-weight:600}.rtable td.tot{font-weight:700;color:var(--accent)}
 .fw{font-size:13px;color:var(--muted)}.dweek{margin:-4px 0 8px;font-size:15px}.dweek b{color:var(--accent)}.dhora{margin:0 0 10px;font-size:14px;color:var(--muted)}.dhora.off{color:#ff9b7a}
 .gchor{display:grid;gap:8px;margin:0 0 6px}.gchor .gd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.gchor .gd label{min-width:110px;display:flex;gap:6px;align-items:center;font-weight:600}
 .gcex{flex-wrap:wrap;gap:8px;align-items:center}.gcex input[type=date],.gcex input[type=time]{width:auto}.chk{display:flex;gap:6px;align-items:center}#gCfg h3{margin:18px 0 6px}#gHome #gCfg{display:block;overflow-y:auto}#gHome #gCfg[hidden]{display:none}
@@ -416,7 +416,7 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
     <div class="rscroll"><table class="rtable"><thead><tr><th class="n">#</th><th>Nombre</th><th class="n">Tiempo</th><th class="n">Visto</th><th>Nota</th><th class="n pts">Pts</th><th>Fecha</th></tr></thead><tbody id="rBody"></tbody></table></div>
     <div id="rWeek" hidden>
       <label class="msel" style="margin:0 0 12px">Semana <select id="rWeekSel" aria-label="Semana"></select></label>
-      <div class="rscroll"><table class="rtable"><thead><tr><th class="n">#</th><th>Nombre</th><th class="n">L</th><th class="n">M</th><th class="n">M</th><th class="n">J</th><th class="n">V</th><th class="n">Total</th></tr></thead><tbody id="rWeekBody"></tbody></table></div>
+      <div class="rscroll"><table class="rtable"><thead><tr><th class="n">#</th><th>Nombre</th><th class="n" data-d="1">L</th><th class="n" data-d="2">M</th><th class="n" data-d="3">M</th><th class="n" data-d="4">J</th><th class="n" data-d="5">V</th><th class="n" id="rWeekTot">Total</th></tr></thead><tbody id="rWeekBody"></tbody></table></div>
     </div>
     <div id="rFame" hidden><div class="rscroll"><table class="rtable"><thead><tr><th class="n">#</th><th>Nombre</th><th class="n">Semanas ganadas</th><th>Cuáles</th></tr></thead><tbody id="rFameBody"></tbody></table></div></div>
     <div class="routeBox" id="rRouteBox" hidden><canvas id="rRoute" aria-label="Plano con el recorrido"></canvas><div class="routeCap" id="rRouteCap"></div></div>
@@ -2017,13 +2017,15 @@ if(rankingOn){
       const l=lunes||$('rWeekSel').value||null; const w=await supa('rpc/ranking_semana',{method:'POST',body:JSON.stringify(l?{p_entorno:ENV,p_lunes:l}:{p_entorno:ENV})});
       const cierre=w.cierre?new Date(w.cierre).toLocaleString('es-CL',{weekday:'long',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/Santiago'}):'';
       $('rBrief').textContent=w.cerrada?`Semana del ${semTxt(w.lunes)} · cerrada.`:`Semana del ${semTxt(w.lunes)} · en curso, cierra el ${cierre}. Los puntos del día se van actualizando con cada marca.`;
+      const ab=new Set((w.abiertos||[]).map(Number)); for(const th of $('rWeekBody').closest('table').querySelectorAll('th[data-d]')){ const d=Number(th.dataset.d); th.classList.toggle('prov',ab.has(d)); th.textContent=['','L','M','M','J','V'][d]+(ab.has(d)?' ⏳':''); }
+      $('rWeekTot').textContent=ab.size?'Total (preliminar)':'Total';
       const tb=$('rWeekBody'), me=(myName||'').trim().toLowerCase();
       for(const r of w.filas){ const tr=document.createElement('tr'); if(me&&String(r.nombre).trim().toLowerCase()===me) tr.classList.add('me');
         const td=(t,c)=>{ const x=document.createElement('td'); if(c) x.className=c; x.textContent=t; tr.appendChild(x); return x; };
         td(String(r.pos)+(w.cerrada&&r.pos===1?' 👑':''),'n'); td(String(r.nombre));
-        for(let d=1;d<=5;d++){ const v=r.dias&&r.dias[String(d)], x=td('','n wk'); if(v){ const b=document.createElement('b'); b.textContent=String(v.puntos); x.appendChild(b); x.title=`${v.pos}° lugar`; if(v.bonus>0){ const s=document.createElement('span'); s.className='bon'; s.textContent='★'; x.appendChild(s); } } else x.textContent='–'; }
+        for(let d=1;d<=5;d++){ const v=r.dias&&r.dias[String(d)], x=td('','n wk'+(ab.has(d)?' prov':'')); if(v){ const b=document.createElement('b'); b.textContent=String(v.puntos); x.appendChild(b); x.title=`${v.pos}° lugar`+(ab.has(d)?' (preliminar: el día sigue abierto)':''); if(v.bonus>0){ const s=document.createElement('span'); s.className='bon'; s.textContent='★'; x.appendChild(s); } } else x.textContent='–'; }
         td(String(r.total),'n tot'); tb.appendChild(tr); }
-      $('rMsg').textContent=w.filas.length?'★ = bonus por quedar en el podio sin ser visto.':'Todavía nadie suma puntos esta semana.'; }
+      $('rMsg').textContent=w.filas.length?'★ = bonus por quedar en el podio sin ser visto.'+(ab.size?' ⏳ = día en curso: puntos preliminares según el ranking del daily, pueden cambiar hasta el cierre.':''):'Todavía nadie suma puntos esta semana.'; }
     catch(e){ $('rMsg').textContent=netMsg(e); } }
   $('rWeekSel').addEventListener('change',()=>loadWeek($('rWeekSel').value));
   async function loadFame(){ $('rTitle').textContent='Salón de la Fama'; $('rBrief').textContent='Ganadores de cada semana cerrada, ordenados por cuántas semanas han ganado.'; $('rMsg').textContent='Cargando…'; const tb=$('rFameBody'); tb.textContent='';
