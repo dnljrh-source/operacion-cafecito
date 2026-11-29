@@ -231,10 +231,35 @@ body.editing #editor{display:grid}
 #gHome .gbtns{display:grid;gap:12px;margin-top:14px}#gHome .gbtns button{font-size:18px;padding:16px}#gHome label.f{margin-top:12px}#gHome .row{margin-top:14px;align-items:center;gap:10px}
 #gHome[hidden],#gHome .gcard[hidden]{display:none!important}.gulist{overflow:auto;flex:1}.gulist table{width:100%;border-collapse:collapse;font-size:14px}.gulist th{text-align:left;color:var(--muted);font-weight:500;padding:6px;position:sticky;top:0;background:#1b1f27}.gulist td{padding:7px 6px;border-top:1px solid #2a303a}
 .gulist .tmp{color:#ffcf3f}.gulist .rst{display:flex;gap:6px}.gulist .rst input{width:120px}
+#touchUI{position:fixed;inset:0;z-index:12;pointer-events:none}#touchUI[hidden]{display:none}
+#tJoy{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:16px;width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.22);pointer-events:auto;touch-action:none}
+#tKnob{position:absolute;left:30px;top:30px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.4)}#tJoy.run #tKnob{background:#ffcf3f}
+#tBtns{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:16px;display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
+#tBtns button,#tPause,#tFull{touch-action:none;user-select:none;-webkit-user-select:none;border-radius:50%;border:1.5px solid rgba(255,255,255,.28);background:rgba(20,24,30,.38);color:#fff;padding:0;box-shadow:none;min-width:0;display:grid;place-items:center}
+#tAct{width:62px;height:62px}#tCrouch{width:46px;height:46px}#tCrouch.on,#tAct.on{background:#ffcf3f;color:#222;border-color:#ffcf3f}
+.ic{width:56%;height:56%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tPause{position:absolute;top:12px;right:max(60px,calc(env(safe-area-inset-right) + 50px));width:38px;height:38px;pointer-events:auto}
+#tFull{display:none;position:fixed;top:12px;right:max(14px,env(safe-area-inset-right));width:38px;height:38px;z-index:40}
+body.touch #tFull{display:grid}#tFull .fsOff,body.fs #tFull .fsOn{display:none}body.fs #tFull .fsOff{display:inline}#tFull span{display:contents}
+body.touch .keyhint,body.touch #ghostBadge,body.touch .kb-only,body.touch button kbd,body.touch #prompt kbd{display:none}
+.touch-only{display:none}body.touch .touch-only{display:revert}body.touch ul.touch-only{display:block}
+body.touch #hud .panel{padding:5px 10px;border-radius:10px}
+body.touch #obj{top:8px;left:8px;width:min(220px,40vw)}body.touch #obj h2{font-size:11px;margin-bottom:2px}body.touch #obj li{font-size:12px;gap:6px}body.touch #obj li::before{width:8px;height:8px}
+body.touch #meterBox{top:8px;gap:6px}body.touch #meterBox svg{width:18px}body.touch #meter{width:clamp(70px,14vw,140px);height:7px}body.touch #seen{font-size:12px}
+body.touch #timer{top:12px;right:max(108px,calc(env(safe-area-inset-right) + 98px));font-size:13px;line-height:28px}
+body.touch #prompt{font-size:13px;bottom:30%}body.touch #toast{font-size:13px;padding:5px 12px;top:18%}
+body.touch .chip{font-size:11px;padding:3px 8px}
+#prompt .ic{display:none;width:22px;height:22px}body.touch #prompt .ic{display:inline}
+body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;max-width:calc(100vw - 280px);font-size:13px}
+.sensRow{display:flex;align-items:center;gap:12px;margin:4px 0 18px;font-weight:600;flex-wrap:wrap}.sensRow input{flex:1;min-width:160px;accent-color:var(--accent)}.sensRow b{min-width:44px;color:var(--accent)}
 </style>
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="Juego 3D"></canvas>
+<div id="touchUI" hidden><div id="tJoy"><div id="tKnob"></div></div>
+  <div id="tBtns"><button id="tCrouch" aria-label="Agacharse"><svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="4.5" r="2"/><path d="M12 7.5v5l-4 2.5v5M12 12.5l4 2v5.5M8 9.5l4 1 4-1"/></svg></button><button id="tAct" aria-label="Interactuar"><svg viewBox="0 0 24 24" class="ic"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-1.5v-6a1.5 1.5 0 0 1 3 0V12m0-5.5a1.5 1.5 0 0 1 3 0V12m0-3a1.5 1.5 0 0 1 3 0v5.5a7 7 0 0 1-7 7h-1.2a7 7 0 0 1-5.6-2.8L3.6 15a1.6 1.6 0 0 1 2.5-2L8 15"/></svg></button></div>
+  <button id="tPause" aria-label="Pausa"><svg viewBox="0 0 24 24" class="ic"><path d="M9 5v14M15 5v14"/></svg></button></div>
+<button id="tFull" aria-label="Pantalla completa"><span class="fsOn"><svg viewBox="0 0 24 24" class="ic"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span><span class="fsOff"><svg viewBox="0 0 24 24" class="ic"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></span></button>
 
 <div id="hud" aria-live="polite">
   <div id="cvig"></div><div id="vig"></div>
@@ -253,7 +278,7 @@ body.editing #editor{display:grid}
   <div id="timer" class="panel">00:00</div>
   <div id="cross"></div>
   <div id="ind"></div>
-  <div id="prompt" class="panel"><kbd>E</kbd><b id="ptext"></b><div id="bar"><i></i></div></div>
+  <div id="prompt" class="panel"><kbd>E</kbd><svg viewBox="0 0 24 24" class="ic"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-1.5v-6a1.5 1.5 0 0 1 3 0V12m0-5.5a1.5 1.5 0 0 1 3 0V12m0-3a1.5 1.5 0 0 1 3 0v5.5a7 7 0 0 1-7 7h-1.2a7 7 0 0 1-5.6-2.8L3.6 15a1.6 1.6 0 0 1 2.5-2L8 15"/></svg><b id="ptext"></b><div id="bar"><i></i></div></div>
   <div id="status"><div id="cPost" class="chip">De pie</div><div id="cCap" class="chip off">Cápsula</div><div id="cMug" class="chip">Taza vacía</div></div>
   <div id="hint">Mantén apretado el botón del mouse y arrastra para mirar. Flechas ← → también giran.</div>
 </div>
@@ -291,7 +316,7 @@ body.editing #editor{display:grid}
     <div class="daily-only dpast" id="dailyPast"><button id="dPastBtn" class="ghost sm">Jugar días anteriores</button> <a href="#" id="dToday" hidden>Volver al daily de hoy</a></div>
     <div class="daily-only fdbox" id="fdBox"><div class="fdt">Es fin de semana… ¡descansa! 🛋️</div><div class="fds">El lunes podrás volver a trabajar.</div></div>
     <p class="brief ctx">Llevas desde las ocho sin café. Los jefes rondan el piso y cualquier pausa “no planificada” termina en una reunión de 45 minutos. Consigue tu café y vuelve a tu escritorio sin que nadie te pille.</p>
-    <ul class="keys ctx">
+    <ul class="keys ctx kb-only">
       <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> moverse</li>
       <li><kbd>Mouse</kbd> mirar</li>
       <li><kbd>Shift</kbd> correr (hace ruido)</li>
@@ -300,12 +325,17 @@ body.editing #editor{display:grid}
       <li><kbd>Esc</kbd> pausa</li>
       <li><kbd>R</kbd> reiniciar</li>
     </ul>
+    <ul class="keys ctx touch-only">
+      <li>Joystick izquierdo: moverse (al borde corres, hace ruido)</li>
+      <li>Arrastra el dedo en la pantalla: mirar</li>
+      <li>Botón de la mano: interactuar</li>
+      <li>Botón del monito: agacharse / pararse</li>
+    </ul>
     <p class="brief ctx" style="font-size:15px;color:var(--muted)">El cono en el piso es lo que ve cada jefe; la parte intensa te ve incluso agachado. Agachado, los tabiques te tapan. Con el café lleno no puedes correr.</p>
     <label class="msel">Mapa <select id="mapPick" aria-label="Mapa a jugar"></select></label>
     <div class="row"><button id="startBtn">Jugar</button><button id="rankBtn" class="ghost" hidden>Ranking</button><button id="editBtn" class="ghost">Editor de mapas</button></div>
     <p class="note" id="whoLine" hidden><span id="whoIn">Jugando como <b id="whoName"></b> · <a href="#" id="whoOut">cerrar sesión</a></span><span id="whoAnon">No has iniciado sesión · <a href="#" id="whoLogin">Entrar o crear usuario</a></span></p>
     <p id="err" hidden></p>
-    <p class="note" id="touchNote" hidden>El juego necesita teclado y mouse.</p>
   </div>
 </div>
 
@@ -313,6 +343,7 @@ body.editing #editor{display:grid}
   <div class="card">
     <h2 class="big">Pausa</h2>
     <p class="brief">Haz como que estás leyendo un correo importante.</p>
+    <label class="sensRow">Sensibilidad de la cámara <input type="range" id="sensR" min="0.3" max="3" step="0.1" value="1"> <b id="sensV">1,0×</b></label>
     <div class="row"><button id="resumeBtn">Continuar</button><button id="restartBtn" class="ghost">Reiniciar <kbd>R</kbd></button><button class="ghost toEditor">Volver al editor</button><button class="ghost toMenu">Menú</button></div>
   </div>
 </div>
@@ -441,7 +472,13 @@ function hrand(a,b,c){ let h=(Math.imul(a+1,73856093)^Math.imul(b+7,19349663)^Ma
 const fmt=t=>{ const s=Math.floor(t); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
 const fmt2=t=>{ const cs=Math.round((Number(t)||0)*100); return String(Math.floor(cs/6000)).padStart(2,'0')+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+'.'+String(cs%100).padStart(2,'0'); };
 let toastT=0;
-function toast(msg,secs){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); toastT=secs||2.6; }
+(function(){ const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches; if(touch) document.body.classList.add('touch');
+  const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement, btn=$('tFull'), root=document.documentElement;
+  if(!(root.requestFullscreen||root.webkitRequestFullscreen)) btn.remove();
+  else { btn.addEventListener('click',()=>{ if(fsEl()) (document.exitFullscreen||document.webkitExitFullscreen).call(document); else { const r=(root.requestFullscreen||root.webkitRequestFullscreen).call(root,{navigationUI:'hide'}); if(r&&r.then) r.then(()=>{ try{ screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} }).catch(()=>{}); } });
+    const upd=()=>document.body.classList.toggle('fs',!!fsEl()); document.addEventListener('fullscreenchange',upd); document.addEventListener('webkitfullscreenchange',upd); } })();
+function K(s){ if(!s||!document.body.classList.contains('touch')) return s; return s.replace('E o clic para lanzarla','Toca la mano para lanzarla').replace(/Mantén E para/g,'Mantén la mano para'); }
+function toast(msg,secs){ const t=$('toast'); t.textContent=K(msg); t.classList.add('show'); toastT=secs||2.6; }
 setInterval(()=>{ if(toastT>0){ toastT-=0.1; if(toastT<=0) $('toast').classList.remove('show'); } },100);
 function showScreen(id){ if(id){ $('toast').classList.remove('show'); toastT=0; } for(const s of ['menu','pause','caught','win','rank','nameAsk']) $(s).classList.toggle('show',s===id); }
 
@@ -821,7 +858,6 @@ if(!window.THREE){ $('err').textContent='No se pudo cargar el motor 3D. El edito
 function createEngine(){
   let renderer;
   try{ renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true}); }catch(e){ $('err').textContent='Tu navegador no tiene WebGL activado: el juego no puede dibujarse, pero el editor sí funciona.'; $('err').hidden=false; return null; }
-  try{ if(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches) $('touchNote').hidden=false; }catch(e){}
   const STAND_EYE=1.6, CROUCH_EYE=0.92, BREW_TIME=4, SPEED={walk:3.1,run:5.3,crouch:1.7}, SENS=0.0022;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.autoClear=false;
@@ -1323,13 +1359,18 @@ function createEngine(){
   let dragMode=false, dragging=false, lockTimer=0, suspended=false;
   function setDrag(v){ dragMode=v; document.body.classList.toggle('drag',v&&game.state==='play'); }
   function plainLock(){ try{ const q=canvas.requestPointerLock(); if(q&&typeof q.catch==='function') q.catch(()=>setDrag(true)); }catch(e){ setDrag(true); } }
-  function requestLock(){ if(!canvas.requestPointerLock){ setDrag(true); return; }
+  function requestLock(){ if(TOUCH){ setDrag(true); document.body.classList.remove('drag'); return; } if(!canvas.requestPointerLock){ setDrag(true); return; }
     // movimiento "crudo" del mouse (sin aceleración del sistema): evita los saltos de cámara en Chrome/Windows
     let p=null; try{ p=canvas.requestPointerLock({unadjustedMovement:true}); }catch(e){ p=null; }
     if(p&&typeof p.catch==='function') p.catch(()=>plainLock()); else if(p===null) plainLock();
     clearTimeout(lockTimer); lockTimer=setTimeout(()=>{ if(document.pointerLockElement!==canvas&&game.state==='play') setDrag(true); },800); }
   function releaseLock(){ try{ if(document.pointerLockElement===canvas) document.exitPointerLock(); }catch(e){} }
   let lookDX=0, lookDY=0, skipMoves=0;
+  // sensibilidad de cámara (se guarda en este dispositivo; distinta para táctil y mouse)
+  const SENS_KEY=document.body.classList.contains('touch')?'oc_sens_touch':'oc_sens'; let sensMul=1;
+  try{ const v=parseFloat(localStorage.getItem(SENS_KEY)); if(v>=0.3&&v<=3) sensMul=v; }catch(e){}
+  { const r=$('sensR'), lab=$('sensV'), show=()=>{ lab.textContent=sensMul.toFixed(1).replace('.',',')+'×'; }; r.value=sensMul; show();
+    r.addEventListener('input',()=>{ sensMul=parseFloat(r.value)||1; show(); try{ localStorage.setItem(SENS_KEY,sensMul); }catch(e){} }); }
   document.addEventListener('pointerlockchange',()=>{ lookDX=lookDY=0; if(document.pointerLockElement===canvas){ setDrag(false); skipMoves=2; } else if(game.state==='play'&&!dragMode) pause(); });
   document.addEventListener('pointerlockerror',()=>setDrag(true));
   document.addEventListener('mousemove',e=>{ if(game.state!=='play') return;
@@ -1342,6 +1383,26 @@ function createEngine(){
   window.addEventListener('mouseup',()=>{ dragging=false; });
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   function clearKeys(){ for(const k in keys) keys[k]=false; }
+  // ---- controles táctiles (celular): joystick izquierdo, arrastrar a la derecha para mirar, botones de acción
+  const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches;
+  const tMove={f:0,s:0,run:false}; let joyId=null, lookId=null, lookX=0, lookY=0;
+  if(TOUCH){ document.body.classList.add('touch'); const joy=$('tJoy'), knob=$('tKnob'), R=65;
+    const joySet=(t)=>{ const r=joy.getBoundingClientRect(); let dx=t.clientX-(r.left+R), dy=t.clientY-(r.top+R); const d=Math.hypot(dx,dy), m=Math.min(d,R); if(d>0){ dx=dx/d*m; dy=dy/d*m; }
+      knob.style.transform=`translate(${dx}px,${dy}px)`; const k=m/R; tMove.f=k<0.15?0:-dy/R; tMove.s=k<0.15?0:dx/R; tMove.run=k>0.9; joy.classList.toggle('run',tMove.run); };
+    const joyEnd=()=>{ joyId=null; tMove.f=tMove.s=0; tMove.run=false; knob.style.transform=''; joy.classList.remove('run'); };
+    joy.addEventListener('touchstart',e=>{ e.preventDefault(); const t=e.changedTouches[0]; joyId=t.identifier; joySet(t); },{passive:false});
+    joy.addEventListener('touchmove',e=>{ e.preventDefault(); for(const t of e.changedTouches) if(t.identifier===joyId) joySet(t); },{passive:false});
+    joy.addEventListener('touchend',e=>{ for(const t of e.changedTouches) if(t.identifier===joyId) joyEnd(); }); joy.addEventListener('touchcancel',joyEnd);
+    canvas.addEventListener('touchstart',e=>{ if(game.state!=='play') return; e.preventDefault(); if(lookId===null){ const t=e.changedTouches[0]; lookId=t.identifier; lookX=t.clientX; lookY=t.clientY; } },{passive:false});
+    canvas.addEventListener('touchmove',e=>{ if(game.state!=='play') return; e.preventDefault(); for(const t of e.changedTouches) if(t.identifier===lookId){ lookDX+=(t.clientX-lookX)*1.6; lookDY+=(t.clientY-lookY)*1.6; lookX=t.clientX; lookY=t.clientY; } },{passive:false});
+    const lookEnd=e=>{ for(const t of e.changedTouches) if(t.identifier===lookId) lookId=null; }; canvas.addEventListener('touchend',lookEnd); canvas.addEventListener('touchcancel',lookEnd);
+    const act=$('tAct');
+    act.addEventListener('touchstart',e=>{ e.preventDefault(); if(game.state!=='play') return; act.classList.add('on'); keys.KeyE=true;
+      if(heldBall){ throwBall(); return; } const it=currentTarget; if(it&&!it.hold&&it.ready()) it.act(); },{passive:false});
+    const actEnd=e=>{ e&&e.preventDefault(); keys.KeyE=false; act.classList.remove('on'); }; act.addEventListener('touchend',actEnd); act.addEventListener('touchcancel',actEnd);
+    $('tCrouch').addEventListener('touchstart',e=>{ e.preventDefault(); if(game.state!=='play') return; P.crouch=!P.crouch; },{passive:false});
+    $('tPause').addEventListener('touchstart',e=>{ e.preventDefault(); if(game.state==='play') pause(); },{passive:false}); }
+  function touchUI(){ if(!TOUCH) return; const on=game.state==='play'; $('touchUI').hidden=!on; if(!on){ keys.KeyE=false; tMove.f=tMove.s=0; tMove.run=false; } $('tCrouch').classList.toggle('on',!!P.crouch); }
   function exitTo(where){ game.state='menu'; releaseLock(); clearKeys(); document.body.classList.remove('playing','drag','crouch'); showScreen(null); if(current.onExit) current.onExit(where); }
   document.querySelectorAll('.toEditor').forEach(b=>b.addEventListener('click',()=>exitTo('editor')));
   document.querySelectorAll('.toMenu').forEach(b=>b.addEventListener('click',()=>exitTo('menu')));
@@ -1368,7 +1429,7 @@ function createEngine(){
     setTimeout(()=>{ if(game.state==='play') toast(hint,3.2); },400);
   }
   function restart(){ start(JSON.parse(levelJSON),current.key,{name:current.name,fromEditor:current.fromEditor,onExit:current.onExit,cafetera:current.cafetera??undefined}); }
-  function pause(){ if(game.state!=='play') return; game.state='pause'; clearKeys(); dragging=false; releaseLock(); showScreen('pause'); document.body.classList.remove('drag'); }
+  function pause(){ if(game.state!=='play') return; game.state='pause'; if(TOUCH) $('touchUI').hidden=true; clearKeys(); dragging=false; releaseLock(); showScreen('pause'); document.body.classList.remove('drag'); }
   function resume(){ if(game.state!=='pause') return; audioOn(); game.state='play'; showScreen(null); setDrag(dragMode); requestLock(); }
   function caught(b){ if(game.state!=='play') return; game.state='caught'; game.catcher=b; b.susp=1; clearKeys(); sfx.caught(); releaseLock(); document.body.classList.remove('drag','crouch');
     $('cQuote').textContent='“'+b.lines[Math.floor(Math.random()*b.lines.length)]+'”'; $('cWho').textContent=b.name+', '+b.role.toLowerCase();
@@ -1409,10 +1470,10 @@ function createEngine(){
       if(d2>1e-10){ const d=Math.sqrt(d2); P.x=cx+ex/d*r; P.z=cz+ez/d*r; }
       else { const l=P.x-s.x0, rr=s.x1-P.x, t=P.z-s.z0, b=s.z1-P.z, m=Math.min(l,rr,t,b); if(m===l)P.x=s.x0-r; else if(m===rr)P.x=s.x1+r; else if(m===t)P.z=s.z0-r; else P.z=s.z1+r; } } }
   function updatePlayer(dt){
-    if(lookDX||lookDY){ P.yaw-=clamp(lookDX,-600,600)*SENS; P.pitch=clamp(P.pitch-clamp(lookDY,-600,600)*SENS,-1.35,1.35); lookDX=lookDY=0; }
+    if(lookDX||lookDY){ const S=SENS*sensMul; P.yaw-=clamp(lookDX,-600,600)*S; P.pitch=clamp(P.pitch-clamp(lookDY,-600,600)*S,-1.35,1.35); lookDX=lookDY=0; }
     if(keys.ArrowLeft) P.yaw+=2.2*dt; if(keys.ArrowRight) P.yaw-=2.2*dt;
-    let f=0,s=0; if(keys.KeyW||keys.ArrowUp) f+=1; if(keys.KeyS||keys.ArrowDown) f-=1; if(keys.KeyD) s+=1; if(keys.KeyA) s-=1;
-    const shift=keys.ShiftLeft||keys.ShiftRight, len=Math.hypot(f,s);
+    let f=0,s=0; if(keys.KeyW||keys.ArrowUp) f+=1; if(keys.KeyS||keys.ArrowDown) f-=1; if(keys.KeyD) s+=1; if(keys.KeyA) s-=1; f+=tMove.f; s+=tMove.s; touchUI();
+    const shift=keys.ShiftLeft||keys.ShiftRight||tMove.run, len=Math.hypot(f,s);
     if(shift&&len&&P.coffee&&!P.warned){ toast('Con el café lleno no puedes correr'); P.warned=true; }
     if(shift&&len&&!P.coffee&&P.crouch) P.crouch=false;
     P.running=!!(shift&&len&&!P.coffee); P.moving=len>0; P.noisy=P.running;
@@ -1570,7 +1631,7 @@ function createEngine(){
     hud.obj.forEach((li,i)=>{ li.className=STEPS[i].done()?'done':i===step?'now':''; const sp=li.lastElementChild; let v='';
       if(i===step){ const ts=STEPS[i].targets(); if(ts.length){ const d=Math.min(...ts.map(t=>Math.hypot(t.x-P.x,t.z-P.z))); v=Math.round(d)+' m'; } } setText(sp,'d'+i,v); });
     const it=currentTarget;
-    if(it&&game.state==='play'){ hud.prompt.classList.add('show'); hud.prompt.classList.toggle('dim',!it.ready()); setText(hud.ptext,'p',it.prompt()||'');
+    if(it&&game.state==='play'){ hud.prompt.classList.add('show'); hud.prompt.classList.toggle('dim',!it.ready()); setText(hud.ptext,'p',K(it.prompt()||''));
       const pr=it.progress?it.progress():P.brew, showBar=!!(it.hold&&it.ready()&&pr>0); hud.bar.style.display=showBar?'block':'none'; if(showBar) hud.barI.style.width=(pr*100).toFixed(0)+'%'; }
     else hud.prompt.classList.remove('show');
   }
@@ -1579,7 +1640,7 @@ function createEngine(){
   window.addEventListener('resize',resize); resize();
   let last=performance.now();
   function frame(now){
-    requestAnimationFrame(frame);
+    touchUI(); requestAnimationFrame(frame);
     const dt=Math.min(0.066,Math.max(0,(now-last)/1000)); last=now;
     if(suspended||!root) return;
     try{
