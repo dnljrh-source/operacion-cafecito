@@ -1989,7 +1989,7 @@ async function loadShame(mapa){ const box=$('shameBox'), ul=$('shameList');
       sm.textContent=' · '+donde+(r.tiempo!=null?' · '+fmt2(Number(r.tiempo)):'')+' — '+String(r.motivo); t.append(b,sm); li.append(poo,t); ul.appendChild(li); } }catch(e){ box.hidden=true; } }
 async function loadRank(){
   const m=PAGE==='daily'?RK.mapa:$('rMap').value; loadShame(m); if(!m){ $('rBody').textContent=''; $('rMsg').textContent='Hoy no hay daily programado.'; return; } $('rMsg').textContent='Cargando…'; $('rBody').textContent='';
-  try{ const isD=PAGE==='daily'&&m.startsWith(DAILY_PFX); const list=isD?await dailyList(m.slice(DAILY_PFX.length)):await bestList(m); fillRows($('rBody'),isD?list:list.slice(0,10),myName?{n:myName,t:-1}:null,true,r=>showRemoteRoute(r,m,'r')); $('rRouteBox').hidden=true;
+  try{ const isD=PAGE==='daily'&&(m.startsWith(DAILY_PFX)||(RK.past&&RK.fecha)); const list=isD?await dailyList(m.startsWith(DAILY_PFX)?m.slice(DAILY_PFX.length):RK.fecha):await bestList(m); fillRows($('rBody'),isD?list:list.slice(0,10),myName?{n:myName,t:-1}:null,true,r=>showRemoteRoute(r,m,'r')); $('rRouteBox').hidden=true;
     if(myName){ const pos=list.findIndex(r=>String(r.nombre).trim().toLowerCase()===myName.toLowerCase())+1; [...$('rBody').children].forEach((tr,i)=>{ if(i===pos-1) tr.classList.add('me'); }); }
     $('rMsg').textContent=list.length?`${list.length} jugador${list.length===1?'':'es'} en este mapa.`:'Todavía nadie se anota en este mapa. ¡Sé el primero!'; }
   catch(e){ $('rMsg').textContent=netMsg(e); }
