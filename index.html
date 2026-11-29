@@ -232,21 +232,33 @@ body.editing #editor{display:grid}
 #gHome[hidden],#gHome .gcard[hidden]{display:none!important}.gulist{overflow:auto;flex:1}.gulist table{width:100%;border-collapse:collapse;font-size:14px}.gulist th{text-align:left;color:var(--muted);font-weight:500;padding:6px;position:sticky;top:0;background:#1b1f27}.gulist td{padding:7px 6px;border-top:1px solid #2a303a}
 .gulist .tmp{color:#ffcf3f}.gulist .rst{display:flex;gap:6px}.gulist .rst input{width:120px}
 #touchUI{position:fixed;inset:0;z-index:12;pointer-events:none}#touchUI[hidden]{display:none}
-#tJoy{position:absolute;left:22px;bottom:26px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);pointer-events:auto;touch-action:none}
-#tKnob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45)}#tJoy.run #tKnob{background:#ffcf3f}
-#tBtns{position:absolute;right:20px;bottom:30px;display:flex;flex-direction:column;gap:12px;align-items:flex-end;pointer-events:auto}
-#tBtns button,#tPause{touch-action:none;user-select:none;-webkit-user-select:none;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(20,24,30,.55);color:#fff;font-weight:700}
-#tAct{width:84px;height:84px;font-size:28px}#tCrouch{width:70px;height:70px;font-size:12px}#tCrouch.on{background:#ffcf3f;color:#222}#tAct.on{background:#ffcf3f;color:#222}
-#tPause{position:absolute;top:70px;right:16px;width:46px;height:46px;font-size:14px;pointer-events:auto}
-body.touch .keyhint,body.touch #ghostBadge{display:none}
-body.touch #status{left:50%;transform:translateX(-50%);bottom:40px;right:auto}#tBtns button,#tPause{padding:0;box-shadow:none;min-width:0}
+#tJoy{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:16px;width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.22);pointer-events:auto;touch-action:none}
+#tKnob{position:absolute;left:30px;top:30px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.4)}#tJoy.run #tKnob{background:#ffcf3f}
+#tBtns{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:16px;display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
+#tBtns button,#tPause,#tFull{touch-action:none;user-select:none;-webkit-user-select:none;border-radius:50%;border:1.5px solid rgba(255,255,255,.28);background:rgba(20,24,30,.38);color:#fff;padding:0;box-shadow:none;min-width:0;display:grid;place-items:center}
+#tAct{width:62px;height:62px}#tCrouch{width:46px;height:46px}#tCrouch.on,#tAct.on{background:#ffcf3f;color:#222;border-color:#ffcf3f}
+.ic{width:56%;height:56%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tPause{position:absolute;top:12px;right:max(60px,calc(env(safe-area-inset-right) + 50px));width:38px;height:38px;pointer-events:auto}
+#tFull{display:none;position:fixed;top:12px;right:max(14px,env(safe-area-inset-right));width:38px;height:38px;z-index:40}
+body.touch #tFull{display:grid}#tFull .fsOff,body.fs #tFull .fsOn{display:none}body.fs #tFull .fsOff{display:inline}#tFull span{display:contents}
+body.touch .keyhint,body.touch #ghostBadge,body.touch .kb-only,body.touch button kbd,body.touch #prompt kbd{display:none}
+.touch-only{display:none}body.touch .touch-only{display:revert}body.touch ul.touch-only{display:block}
+body.touch #hud .panel{padding:5px 10px;border-radius:10px}
+body.touch #obj{top:8px;left:8px;width:min(220px,40vw)}body.touch #obj h2{font-size:11px;margin-bottom:2px}body.touch #obj li{font-size:12px;gap:6px}body.touch #obj li::before{width:8px;height:8px}
+body.touch #meterBox{top:8px;gap:6px}body.touch #meterBox svg{width:18px}body.touch #meter{width:clamp(70px,14vw,140px);height:7px}body.touch #seen{font-size:12px}
+body.touch #timer{top:12px;right:max(108px,calc(env(safe-area-inset-right) + 98px));font-size:13px;line-height:28px}
+body.touch #prompt{font-size:13px;bottom:30%}body.touch #toast{font-size:13px;padding:5px 12px;top:18%}
+body.touch .chip{font-size:11px;padding:3px 8px}
+#prompt .ic{display:none;width:22px;height:22px}body.touch #prompt .ic{display:inline}
+body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;max-width:calc(100vw - 280px);font-size:13px}
 </style>
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="Juego 3D"></canvas>
 <div id="touchUI" hidden><div id="tJoy"><div id="tKnob"></div></div>
-  <div id="tBtns"><button id="tAct">E</button><button id="tCrouch">Agachar</button></div>
-  <button id="tPause" aria-label="Pausa">❚❚</button></div>
+  <div id="tBtns"><button id="tCrouch" aria-label="Agacharse"><svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="4.5" r="2"/><path d="M12 7.5v5l-4 2.5v5M12 12.5l4 2v5.5M8 9.5l4 1 4-1"/></svg></button><button id="tAct" aria-label="Interactuar"><svg viewBox="0 0 24 24" class="ic"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-1.5v-6a1.5 1.5 0 0 1 3 0V12m0-5.5a1.5 1.5 0 0 1 3 0V12m0-3a1.5 1.5 0 0 1 3 0v5.5a7 7 0 0 1-7 7h-1.2a7 7 0 0 1-5.6-2.8L3.6 15a1.6 1.6 0 0 1 2.5-2L8 15"/></svg></button></div>
+  <button id="tPause" aria-label="Pausa"><svg viewBox="0 0 24 24" class="ic"><path d="M9 5v14M15 5v14"/></svg></button></div>
+<button id="tFull" aria-label="Pantalla completa"><span class="fsOn"><svg viewBox="0 0 24 24" class="ic"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span><span class="fsOff"><svg viewBox="0 0 24 24" class="ic"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></span></button>
 
 <div id="hud" aria-live="polite">
   <div id="cvig"></div><div id="vig"></div>
@@ -265,7 +277,7 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:40px;right:auto}#t
   <div id="timer" class="panel">00:00</div>
   <div id="cross"></div>
   <div id="ind"></div>
-  <div id="prompt" class="panel"><kbd>E</kbd><b id="ptext"></b><div id="bar"><i></i></div></div>
+  <div id="prompt" class="panel"><kbd>E</kbd><svg viewBox="0 0 24 24" class="ic"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-1.5v-6a1.5 1.5 0 0 1 3 0V12m0-5.5a1.5 1.5 0 0 1 3 0V12m0-3a1.5 1.5 0 0 1 3 0v5.5a7 7 0 0 1-7 7h-1.2a7 7 0 0 1-5.6-2.8L3.6 15a1.6 1.6 0 0 1 2.5-2L8 15"/></svg><b id="ptext"></b><div id="bar"><i></i></div></div>
   <div id="status"><div id="cPost" class="chip">De pie</div><div id="cCap" class="chip off">Cápsula</div><div id="cMug" class="chip">Taza vacía</div></div>
   <div id="hint">Mantén apretado el botón del mouse y arrastra para mirar. Flechas ← → también giran.</div>
 </div>
@@ -303,7 +315,7 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:40px;right:auto}#t
     <div class="daily-only dpast" id="dailyPast"><button id="dPastBtn" class="ghost sm">Jugar días anteriores</button> <a href="#" id="dToday" hidden>Volver al daily de hoy</a></div>
     <div class="daily-only fdbox" id="fdBox"><div class="fdt">Es fin de semana… ¡descansa! 🛋️</div><div class="fds">El lunes podrás volver a trabajar.</div></div>
     <p class="brief ctx">Llevas desde las ocho sin café. Los jefes rondan el piso y cualquier pausa “no planificada” termina en una reunión de 45 minutos. Consigue tu café y vuelve a tu escritorio sin que nadie te pille.</p>
-    <ul class="keys ctx">
+    <ul class="keys ctx kb-only">
       <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> moverse</li>
       <li><kbd>Mouse</kbd> mirar</li>
       <li><kbd>Shift</kbd> correr (hace ruido)</li>
@@ -312,12 +324,17 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:40px;right:auto}#t
       <li><kbd>Esc</kbd> pausa</li>
       <li><kbd>R</kbd> reiniciar</li>
     </ul>
+    <ul class="keys ctx touch-only">
+      <li>Joystick izquierdo: moverse (al borde corres, hace ruido)</li>
+      <li>Arrastra el dedo en la pantalla: mirar</li>
+      <li>Botón de la mano: interactuar</li>
+      <li>Botón del monito: agacharse / pararse</li>
+    </ul>
     <p class="brief ctx" style="font-size:15px;color:var(--muted)">El cono en el piso es lo que ve cada jefe; la parte intensa te ve incluso agachado. Agachado, los tabiques te tapan. Con el café lleno no puedes correr.</p>
     <label class="msel">Mapa <select id="mapPick" aria-label="Mapa a jugar"></select></label>
     <div class="row"><button id="startBtn">Jugar</button><button id="rankBtn" class="ghost" hidden>Ranking</button><button id="editBtn" class="ghost">Editor de mapas</button></div>
     <p class="note" id="whoLine" hidden><span id="whoIn">Jugando como <b id="whoName"></b> · <a href="#" id="whoOut">cerrar sesión</a></span><span id="whoAnon">No has iniciado sesión · <a href="#" id="whoLogin">Entrar o crear usuario</a></span></p>
     <p id="err" hidden></p>
-    <p class="note" id="touchNote" hidden>El juego necesita teclado y mouse.</p>
   </div>
 </div>
 
@@ -453,7 +470,13 @@ function hrand(a,b,c){ let h=(Math.imul(a+1,73856093)^Math.imul(b+7,19349663)^Ma
 const fmt=t=>{ const s=Math.floor(t); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
 const fmt2=t=>{ const cs=Math.round((Number(t)||0)*100); return String(Math.floor(cs/6000)).padStart(2,'0')+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+'.'+String(cs%100).padStart(2,'0'); };
 let toastT=0;
-function toast(msg,secs){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); toastT=secs||2.6; }
+(function(){ const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches; if(touch) document.body.classList.add('touch');
+  const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement, btn=$('tFull'), root=document.documentElement;
+  if(!(root.requestFullscreen||root.webkitRequestFullscreen)) btn.remove();
+  else { btn.addEventListener('click',()=>{ if(fsEl()) (document.exitFullscreen||document.webkitExitFullscreen).call(document); else { const r=(root.requestFullscreen||root.webkitRequestFullscreen).call(root,{navigationUI:'hide'}); if(r&&r.then) r.then(()=>{ try{ screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} }).catch(()=>{}); } });
+    const upd=()=>document.body.classList.toggle('fs',!!fsEl()); document.addEventListener('fullscreenchange',upd); document.addEventListener('webkitfullscreenchange',upd); } })();
+function K(s){ if(!s||!document.body.classList.contains('touch')) return s; return s.replace('E o clic para lanzarla','Toca la mano para lanzarla').replace(/Mantén E para/g,'Mantén la mano para'); }
+function toast(msg,secs){ const t=$('toast'); t.textContent=K(msg); t.classList.add('show'); toastT=secs||2.6; }
 setInterval(()=>{ if(toastT>0){ toastT-=0.1; if(toastT<=0) $('toast').classList.remove('show'); } },100);
 function showScreen(id){ if(id){ $('toast').classList.remove('show'); toastT=0; } for(const s of ['menu','pause','caught','win','rank','nameAsk']) $(s).classList.toggle('show',s===id); }
 
@@ -833,7 +856,6 @@ if(!window.THREE){ $('err').textContent='No se pudo cargar el motor 3D. El edito
 function createEngine(){
   let renderer;
   try{ renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true}); }catch(e){ $('err').textContent='Tu navegador no tiene WebGL activado: el juego no puede dibujarse, pero el editor sí funciona.'; $('err').hidden=false; return null; }
-  try{ if(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches) $('touchNote').hidden=false; }catch(e){}
   const STAND_EYE=1.6, CROUCH_EYE=0.92, BREW_TIME=4, SPEED={walk:3.1,run:5.3,crouch:1.7}, SENS=0.0022;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.autoClear=false;
@@ -1602,7 +1624,7 @@ function createEngine(){
     hud.obj.forEach((li,i)=>{ li.className=STEPS[i].done()?'done':i===step?'now':''; const sp=li.lastElementChild; let v='';
       if(i===step){ const ts=STEPS[i].targets(); if(ts.length){ const d=Math.min(...ts.map(t=>Math.hypot(t.x-P.x,t.z-P.z))); v=Math.round(d)+' m'; } } setText(sp,'d'+i,v); });
     const it=currentTarget;
-    if(it&&game.state==='play'){ hud.prompt.classList.add('show'); hud.prompt.classList.toggle('dim',!it.ready()); setText(hud.ptext,'p',it.prompt()||'');
+    if(it&&game.state==='play'){ hud.prompt.classList.add('show'); hud.prompt.classList.toggle('dim',!it.ready()); setText(hud.ptext,'p',K(it.prompt()||''));
       const pr=it.progress?it.progress():P.brew, showBar=!!(it.hold&&it.ready()&&pr>0); hud.bar.style.display=showBar?'block':'none'; if(showBar) hud.barI.style.width=(pr*100).toFixed(0)+'%'; }
     else hud.prompt.classList.remove('show');
   }
