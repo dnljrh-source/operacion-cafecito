@@ -251,6 +251,7 @@ body.touch #prompt{font-size:13px;bottom:30%}body.touch #toast{font-size:13px;pa
 body.touch .chip{font-size:11px;padding:3px 8px}
 #prompt .ic{display:none;width:22px;height:22px}body.touch #prompt .ic{display:inline}
 body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;max-width:calc(100vw - 280px);font-size:13px}
+.sensRow{display:flex;align-items:center;gap:12px;margin:4px 0 18px;font-weight:600;flex-wrap:wrap}.sensRow input{flex:1;min-width:160px;accent-color:var(--accent)}.sensRow b{min-width:44px;color:var(--accent)}
 </style>
 </head>
 <body>
@@ -342,6 +343,7 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
   <div class="card">
     <h2 class="big">Pausa</h2>
     <p class="brief">Haz como que estás leyendo un correo importante.</p>
+    <label class="sensRow">Sensibilidad de la cámara <input type="range" id="sensR" min="0.3" max="3" step="0.1" value="1"> <b id="sensV">1,0×</b></label>
     <div class="row"><button id="resumeBtn">Continuar</button><button id="restartBtn" class="ghost">Reiniciar <kbd>R</kbd></button><button class="ghost toEditor">Volver al editor</button><button class="ghost toMenu">Menú</button></div>
   </div>
 </div>
@@ -1364,6 +1366,11 @@ function createEngine(){
     clearTimeout(lockTimer); lockTimer=setTimeout(()=>{ if(document.pointerLockElement!==canvas&&game.state==='play') setDrag(true); },800); }
   function releaseLock(){ try{ if(document.pointerLockElement===canvas) document.exitPointerLock(); }catch(e){} }
   let lookDX=0, lookDY=0, skipMoves=0;
+  // sensibilidad de cámara (se guarda en este dispositivo; distinta para táctil y mouse)
+  const SENS_KEY=document.body.classList.contains('touch')?'oc_sens_touch':'oc_sens'; let sensMul=1;
+  try{ const v=parseFloat(localStorage.getItem(SENS_KEY)); if(v>=0.3&&v<=3) sensMul=v; }catch(e){}
+  { const r=$('sensR'), lab=$('sensV'), show=()=>{ lab.textContent=sensMul.toFixed(1).replace('.',',')+'×'; }; r.value=sensMul; show();
+    r.addEventListener('input',()=>{ sensMul=parseFloat(r.value)||1; show(); try{ localStorage.setItem(SENS_KEY,sensMul); }catch(e){} }); }
   document.addEventListener('pointerlockchange',()=>{ lookDX=lookDY=0; if(document.pointerLockElement===canvas){ setDrag(false); skipMoves=2; } else if(game.state==='play'&&!dragMode) pause(); });
   document.addEventListener('pointerlockerror',()=>setDrag(true));
   document.addEventListener('mousemove',e=>{ if(game.state!=='play') return;
@@ -1463,7 +1470,7 @@ function createEngine(){
       if(d2>1e-10){ const d=Math.sqrt(d2); P.x=cx+ex/d*r; P.z=cz+ez/d*r; }
       else { const l=P.x-s.x0, rr=s.x1-P.x, t=P.z-s.z0, b=s.z1-P.z, m=Math.min(l,rr,t,b); if(m===l)P.x=s.x0-r; else if(m===rr)P.x=s.x1+r; else if(m===t)P.z=s.z0-r; else P.z=s.z1+r; } } }
   function updatePlayer(dt){
-    if(lookDX||lookDY){ P.yaw-=clamp(lookDX,-600,600)*SENS; P.pitch=clamp(P.pitch-clamp(lookDY,-600,600)*SENS,-1.35,1.35); lookDX=lookDY=0; }
+    if(lookDX||lookDY){ const S=SENS*sensMul; P.yaw-=clamp(lookDX,-600,600)*S; P.pitch=clamp(P.pitch-clamp(lookDY,-600,600)*S,-1.35,1.35); lookDX=lookDY=0; }
     if(keys.ArrowLeft) P.yaw+=2.2*dt; if(keys.ArrowRight) P.yaw-=2.2*dt;
     let f=0,s=0; if(keys.KeyW||keys.ArrowUp) f+=1; if(keys.KeyS||keys.ArrowDown) f-=1; if(keys.KeyD) s+=1; if(keys.KeyA) s-=1; f+=tMove.f; s+=tMove.s; touchUI();
     const shift=keys.ShiftLeft||keys.ShiftRight||tMove.run, len=Math.hypot(f,s);
