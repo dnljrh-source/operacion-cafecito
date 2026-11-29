@@ -854,7 +854,8 @@ async function connectDb(){
 }
 (function tryDb(n){ connectDb().then(ok=>{ if(!ok&&n<3) setTimeout(()=>tryDb(n+1),1200*(n+1)); }); })(0);
 const newId=()=>'m'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
-const hoyCLg=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago'}).format(new Date());
+let RELOJ_OFF=0; // dev puede simular otra fecha (lo define el servidor)
+const hoyCLg=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago'}).format(new Date(Date.now()+RELOJ_OFF));
 var DAILY=null; // daily de hoy: {fecha, dd, name}
 const DAILY_PFX='Daily · ';
 function dailyMapFrom(dd){ if(!dd||!dd.config) return null; const c=dd.config; let m;
@@ -1775,7 +1776,7 @@ $('dToday').addEventListener('click',e=>{ e.preventDefault(); PRACT=null; menuPi
 const esFinde=()=>{ const d=new Date(hoyCLg()+'T12:00').getDay(); return d===0||d===6; };
 async function menuExtras(){ if(PAGE!=='daily'||!rankingOn) return; const wk=$('dailyWeek'), hr=$('dailyHora'); await loadEstado();
   const h=ESTADO&&ESTADO.horario; if(menuPick==='practica'&&PRACT){ hr.hidden=true; } else if(h){ hr.hidden=false; hr.classList.toggle('off',!ESTADO.abierto);
-    const ahora=new Date(), ab=new Date(h.abre); hr.textContent=ESTADO.abierto?`🕘 El daily suma puntos hasta las ${h.cierra_txt}.`:ahora<ab?`🕘 El daily abre a las ${h.abre_txt}. Puedes jugarlo antes, pero la marca no entra al ranking.`:`🕘 El daily de hoy ya cerró (${h.cierra_txt}). Puedes jugarlo, pero la marca no entra al ranking.`; }
+    const ahora=new Date(Date.now()+RELOJ_OFF), ab=new Date(h.abre); hr.textContent=(ESTADO.simulado?'🧪 Fecha simulada: '+new Date(ESTADO.hoy+'T12:00').toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'})+'. ':'')+(ESTADO.abierto?`🕘 El daily suma puntos hasta las ${h.cierra_txt}.`:ahora<ab?`🕘 El daily abre a las ${h.abre_txt}. Puedes jugarlo antes, pero la marca no entra al ranking.`:`🕘 El daily de hoy ya cerró (${h.cierra_txt}). Puedes jugarlo, pero la marca no entra al ranking.`); }
   else hr.hidden=true;
   try{ const w=await supa('rpc/ranking_semana',{method:'POST',body:JSON.stringify({p_entorno:ENV})}); const f=w&&w.filas&&w.filas[0];
     if(f){ wk.hidden=false; wk.textContent=''; wk.append('👑 Va ganando la semana: '); const b=document.createElement('b'); b.textContent=String(f.nombre); wk.append(b,` · ${f.total} pts`); } else wk.hidden=true; }catch(e){ wk.hidden=true; } }
@@ -1812,7 +1813,7 @@ async function supa(path,opts){
   const txt=await r.text(); return txt?JSON.parse(txt):null;
 }
 async function dailyList(fecha){ const rows=await supa('rpc/ranking_dia',{method:'POST',body:JSON.stringify({p_entorno:ENV,p_fecha:fecha})}); return Array.isArray(rows)?rows:[]; }
-let ESTADO=null; async function loadEstado(){ try{ ESTADO=await supa('rpc/estado_juego',{method:'POST',body:'{}'}); }catch(e){ ESTADO=null; } return ESTADO; }
+let ESTADO=null; async function loadEstado(){ try{ ESTADO=await supa('rpc/estado_juego',{method:'POST',body:JSON.stringify({p_entorno:ENV})}); RELOJ_OFF=ESTADO&&ESTADO.simulado?Date.parse(ESTADO.ahora)-Date.now():0; }catch(e){ ESTADO=null; } return ESTADO; }
 async function bestList(mapa){
   const rows=await supa(SUPA.table+'?select=id,nombre,tiempo,visto,estrellas,creado&mapa=eq.'+encodeURIComponent(mapa)+'&order=tiempo.asc,estrellas.desc,visto.asc,creado.asc&limit=1000');
   const seen=new Set(), out=[]; for(const r of (Array.isArray(rows)?rows:[])){ const k=String(r.nombre||'').trim().toLowerCase(); if(!k||seen.has(k)) continue; seen.add(k); out.push(r); } return out;
