@@ -1816,7 +1816,10 @@ if(ENV==='dev'||PAGE==='gestor'){ const g=document.createElement('div'); g.id='g
 const rankingOn=!!(SUPA.url&&SUPA.key);
 const dailyCache={};
 async function fetchDaily(fecha){ const k=fecha||'hoy'; if(dailyCache[k]) return dailyCache[k];
-  const dd=await supa('rpc/obtener_daily_e',{method:'POST',body:JSON.stringify(fecha?{p_entorno:ENV,p_fecha:fecha}:{p_entorno:ENV})}); if(!dd||!dd.config) return null;
+  const q=()=>supa('rpc/obtener_daily_e',{method:'POST',body:JSON.stringify(fecha?{p_entorno:ENV,p_fecha:fecha}:{p_entorno:ENV})});
+  let dd; try{ dd=await q(); }catch(e){ if(!/reservado/i.test(e.server||'')) throw e; // dev adelantado: el daily de mañana es solo para el gestor
+    const k=window.prompt('Dev muestra el daily de mañana. Para verlo escribe la clave del gestor:'); if(!k||!k.trim()) return null; try{ sessionStorage.setItem('cafecito-gk',k.trim()); }catch(_){} dd=await q(); }
+  if(!dd||!dd.config) return null;
   const mm=dailyMapFrom(dd), r={fecha:dd.fecha,dd,name:(mm&&mm.name)||DAILY_PFX+dd.fecha}; dailyCache[k]=r; dailyCache[dd.fecha]=r; return r; }
 async function loadDaily(){ try{ DAILY=await fetchDaily(null); }catch(e){ console.error(e); DAILY=null; } if(PAGE==='daily'&&!document.body.classList.contains('playing')){ try{ dailyMenu(); }catch(e){ console.error(e); } } }
 if(rankingOn&&PAGE!=='juego') setTimeout(loadDaily,0);
@@ -1878,7 +1881,8 @@ async function cloudLoad(){
   else if(!document.body.classList.contains('playing')) showMenu();
 }
 async function supa(path,opts){
-  const o=opts||{}; const r=await fetch(SUPA.url+'/rest/v1/'+path,{method:o.method||'GET',body:o.body,headers:Object.assign({apikey:SUPA.key,'Content-Type':'application/json'},o.headers||{})});
+  const o=opts||{}; let gk=''; try{ gk=(typeof DKEY!=='undefined'&&DKEY)||sessionStorage.getItem('cafecito-gk')||''; }catch(e){} // en dev, la clave del gestor abre los dailys que aún no llegan
+  const r=await fetch(SUPA.url+'/rest/v1/'+path,{method:o.method||'GET',body:o.body,headers:Object.assign({apikey:SUPA.key,'Content-Type':'application/json'},gk&&ENV==='dev'?{'x-gestor':gk}:{},o.headers||{})});
   if(!r.ok){ let m=''; try{ m=(await r.json()).message||''; }catch(e){} const err=new Error('HTTP '+r.status+' '+m); err.status=r.status; err.server=m; throw err; }
   const txt=await r.text(); return txt?JSON.parse(txt):null;
 }
@@ -1984,7 +1988,7 @@ $('aTabIn').addEventListener('click',()=>aSetMode('in')); $('aTabNew').addEventL
 $('nOk').addEventListener('click',async()=>{ const n=$('nName').value.trim(), p1=$('aPass').value, p2=$('aPass2').value, msg=t=>$('nMsg').textContent=t;
   if(aMode!=='temp'&&!n){ msg('Escribe tu nombre de usuario.'); $('nName').focus(); return; }
   if(!p1){ msg('Escribe la contraseña.'); $('aPass').focus(); return; }
-  if(aMode!=='in'){ if(p1.length<4){ msg('La contraseña debe tener al menos 4 caracteres.'); return; } if(p1!==p2){ msg('Las contraseñas no coinciden.'); $('aPass2').focus(); return; } }
+  if(aMode!=='in'){ if(p1.length<6){ msg('La contraseña debe tener al menos 6 caracteres.'); return; } if(p1!==p2){ msg('Las contraseñas no coinciden.'); $('aPass2').focus(); return; } }
   $('nOk').disabled=true; msg('Un momento…');
   try{ let r;
     if(aMode==='temp'){ r=await rpcU('cambiar_clave',{p_token:myToken,p_nueva:p1}); if(r&&r.ok) setSession(myToken,myName,false); }
@@ -2303,7 +2307,7 @@ function gURender(){ const f=$('gUFilter').value.trim().toLowerCase(), tb=$('gUB
     const st=td(u.temporal?'Clave temporal':(u.sesiones>0?'Con sesión':'Sin sesión')); if(u.temporal) st.className='tmp';
     const box=document.createElement('div'); box.className='rst'; const inp=document.createElement('input'); inp.placeholder='Clave temporal'; inp.maxLength=40; const b=document.createElement('button'); b.className='sm ghost'; b.textContent='Resetear';
     inp.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') b.click(); });
-    b.addEventListener('click',async()=>{ const t=inp.value.trim(); if(t.length<4){ $('gUMsg').textContent='La clave temporal debe tener al menos 4 caracteres.'; inp.focus(); return; }
+    b.addEventListener('click',async()=>{ const t=inp.value.trim(); if(t.length<6){ $('gUMsg').textContent='La clave temporal debe tener al menos 6 caracteres.'; inp.focus(); return; }
       try{ const r=await dailyRpc('resetear_clave',{p_nombre:u.nombre,p_temporal:t}); $('gUMsg').textContent=r&&r.ok?`Listo: ${u.nombre} ahora entra con «${t}» y se le pedirá crear una contraseña nueva.`:(r&&r.error)||'No se pudo.'; if(r&&r.ok) gULoad(); }catch(e){ $('gUMsg').textContent=netMsg(e); } });
     box.append(inp,b); td(box); tb.append(tr); }
   if(!list.length){ const tr=document.createElement('tr'), c=document.createElement('td'); c.colSpan=5; c.textContent=GU.length?'Nadie coincide con la búsqueda.':'Todavía no hay usuarios.'; tr.append(c); tb.append(tr); } }
