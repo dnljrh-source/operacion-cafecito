@@ -309,8 +309,11 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
   <div class="gcard" id="gLogin"><h2 class="big">Gestor</h2><p class="brief">Operación Cafecito · acceso restringido</p>
     <label class="f">Contraseña<input id="gKey" type="password" autocomplete="off"></label><div class="row"><button id="gKeyOk">Entrar</button><span id="gMsg" role="status"></span></div></div>
   <div class="gcard" id="gMenu" hidden><h2 class="big">Gestor</h2><p class="brief">¿Qué quieres hacer?</p>
-    <div class="gbtns"><button id="gGoUsers">👥 Gestionar usuarios</button><button id="gGoDaily">📅 Programar dailys</button><button id="gGoCfg">🕘 Horarios y puntos</button></div>
+    <div class="gbtns"><button id="gGoUsers">👥 Gestionar usuarios</button><button id="gGoDaily">📅 Programar dailys</button><button id="gGoCfg">🕘 Horarios y puntos</button><button id="gGoPass">🔑 Cambiar contraseña</button></div>
     <p class="note"><a href="#" id="gOut">Salir del gestor</a></p></div>
+  <div class="gcard" id="gPass" hidden><h2 class="big">Cambiar contraseña</h2><p class="brief">Mínimo 16 caracteres. Una frase larga sirve (ej. cuatro o cinco palabras que no tengan relación).</p>
+    <label class="f">Nueva contraseña<input id="gP1" type="password" autocomplete="new-password"></label><label class="f">Repítela<input id="gP2" type="password" autocomplete="new-password"></label>
+    <div class="row"><button id="gPOk">Guardar</button><button id="gPBack" class="ghost sm">← Inicio</button><span id="gPMsg" role="status"></span></div></div>
   <div class="gcard gwide" id="gCfg" hidden><div class="row"><button id="gCBack" class="ghost sm">← Inicio</button><h2 class="big" style="margin:0">Horarios y puntos</h2></div>
     <h3>Horario de cada día</h3><p class="note">Fuera de este horario se puede jugar el daily, pero la marca no entra al ranking. Desmarca un día para cerrarlo.</p>
     <div id="gCHor" class="gchor"></div>
@@ -2188,12 +2191,21 @@ $('eDailyBtn').addEventListener('click',openDailyCal);
 $('dClose').addEventListener('click',()=>{ $('dailyCal').hidden=true; });
 $('dPrev').addEventListener('click',()=>{ DCAL.m--; if(DCAL.m<0){ DCAL.m=11; DCAL.y--; } renderCal(); });
 $('dNext').addEventListener('click',()=>{ DCAL.m++; if(DCAL.m>11){ DCAL.m=0; DCAL.y++; } renderCal(); });
-function gShow(w){ $('gHome').hidden=!w; for(const [id,k] of [['gLogin','login'],['gMenu','menu'],['gUsers','users'],['gCfg','cfg']]) $(id).hidden=w!==k; if(w==='login'){ $('gKey').value=''; $('gMsg').textContent=''; setTimeout(()=>$('gKey').focus(),50); } }
+function gShow(w){ $('gHome').hidden=!w; for(const [id,k] of [['gLogin','login'],['gMenu','menu'],['gUsers','users'],['gCfg','cfg'],['gPass','pass']]) $(id).hidden=w!==k; if(w==='login'){ $('gKey').value=''; $('gMsg').textContent=''; setTimeout(()=>$('gKey').focus(),50); } }
 $('gKeyOk').addEventListener('click',async()=>{ const k=$('gKey').value.trim(); if(!k) return; $('gMsg').textContent='Revisando…';
   try{ await supa('rpc/listar_usuarios',{method:'POST',body:JSON.stringify({p_clave:k})}); DKEY=k; gShow('menu'); }catch(e){ $('gMsg').textContent=/Clave/i.test(e.server||'')?'Contraseña incorrecta.':netMsg(e); } });
 $('gKey').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') $('gKeyOk').click(); });
 $('gOut').addEventListener('click',e=>{ e.preventDefault(); DKEY=''; $('dailyCal').hidden=true; gShow('login'); });
 $('gGoDaily').addEventListener('click',()=>{ gShow(null); openDailyCal(); });
+$('gGoPass').addEventListener('click',()=>{ $('gP1').value=''; $('gP2').value=''; $('gPMsg').textContent=''; gShow('pass'); setTimeout(()=>$('gP1').focus(),50); });
+$('gPBack').addEventListener('click',()=>gShow('menu'));
+for(const id of ['gP1','gP2']) $(id).addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') $('gPOk').click(); });
+$('gPOk').addEventListener('click',async()=>{ const n=$('gP1').value, m=$('gP2').value, msg=$('gPMsg');
+  if(n.length<16){ msg.textContent='Debe tener al menos 16 caracteres.'; return; } if(n!==m){ msg.textContent='No coinciden.'; return; }
+  msg.textContent='Guardando…'; $('gPOk').disabled=true;
+  try{ const r=await dailyRpc('cambiar_clave_gestor',{p_nueva:n}); if(r&&r.ok){ DKEY=n; $('gP1').value=''; $('gP2').value=''; msg.textContent='Listo: la contraseña quedó cambiada.'; } else msg.textContent=(r&&r.error)||'No se pudo cambiar.'; }
+  catch(e){ msg.textContent=/Clave/i.test(e.server||'')?'Tu sesión del gestor expiró: entra de nuevo.':netMsg(e); }
+  finally{ $('gPOk').disabled=false; } });
 $('dHome').addEventListener('click',()=>{ if(typeof flushSave==='function') flushSave(); $('dailyCal').hidden=true; gShow('menu'); });
 $('gUBack').addEventListener('click',()=>gShow('menu'));
 // ---- Horarios y puntos
