@@ -162,6 +162,11 @@ body.alarm::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:
 body:not(.playing) #ghostBadge{display:none}
 .nums{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:6px 0 4px}.nums label.f{margin:0;font-size:12px}.nums input{width:100%;box-sizing:border-box}
 #eGrid{margin-right:6px;background:#2a2f38;color:#fff;border:1px solid #444b57;border-radius:8px;padding:5px 6px;font:600 12px Rubik,sans-serif}
+#musicBtn{position:fixed;top:12px;right:12px;z-index:45;box-shadow:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(16,20,28,.72);color:#fff;font-size:19px;cursor:pointer;padding:0;line-height:1}
+#musicBtn:hover{background:rgba(40,46,58,.9)}
+#musicBtn[hidden]{display:none}
+#musicBtn.bloq{animation:musPulso 1.6s ease-in-out infinite}
+@keyframes musPulso{0%,100%{box-shadow:0 0 0 0 rgba(255,207,63,.55)}50%{box-shadow:0 0 0 9px rgba(255,207,63,0)}}
 #envBadge{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:60;background:#7c3aed;color:#fff;font:600 12px Rubik,sans-serif;padding:4px 12px;border-radius:999px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 #wMsg,#rMsg{font-size:14px;color:var(--muted)}
 [hidden]{display:none!important}
@@ -2709,6 +2714,28 @@ if(PAGE==='gestor'){ document.body.classList.add('page-gestor'); document.title=
   if(!EDITOR_ON){ $('dailyHead').hidden=false; showScreen('menu'); $('menu').querySelector('.card').innerHTML='<h2 class="big">Gestor del daily</h2><p class="brief">El gestor funciona en el ambiente de pruebas: <a href="https://dev.operacion-cafecito.pages.dev/gestor" style="color:#ffcf3f">dev.operacion-cafecito.pages.dev/gestor</a></p>'; }
   else setTimeout(()=>{ openEditor('etapa3'); $('eBack').textContent='← Calendario'; $('dHome').hidden=false; gShow('login'); },0); }
 window.__cafe={engine,E,layout,validate,sanitizeMap,ORIGINAL,ETAPA2,ETAPA3,Store,openEditor,loadIntoEditor,geo:{pointHits,segBlocked,rayLen,lineSnap}};
+})();
+
+/* música del menú: "Bossa del ascensor" (composición propia) en bucle mientras estás en el menú o el ranking; se corta al jugar o al abrir el editor.
+   Es un archivo de audio normal para que el navegador pueda dejarla sonar sola (sitios con reproducción automática permitida o ya escuchados);
+   si igual la bloquea, arranca con el primer clic o tecla. */
+(function(){
+  let on=true; try{ on=localStorage.getItem('cafecito-musica')!=='no'; }catch(e){}
+  const au=document.createElement('audio'); au.loop=true; au.preload='auto'; au.volume=0.5;
+  const base=/^https?:/.test(location.protocol)?'/musica/':'musica/'; // ruta absoluta en la web: sirve igual en /, /etapas y /gestor
+  for(const [src,type] of [[base+'bossa-del-ascensor.m4a','audio/mp4'],[base+'bossa-del-ascensor.mp3','audio/mpeg']]){ const so=document.createElement('source'); so.src=src; so.type=type; au.appendChild(so); }
+  document.body.appendChild(au);
+  let bloq=false; const btn=document.createElement('button'); btn.id='musicBtn'; btn.type='button'; document.body.appendChild(btn);
+  const pinta=()=>{ const b=on&&bloq; btn.textContent=on?'🎵':'🔇'; btn.classList.toggle('bloq',b);
+    btn.title=b?'Haz clic en cualquier parte para escuchar la música':on?'Silenciar música':'Activar música'; btn.setAttribute('aria-label',btn.title); };
+  const enMenu=()=>{ const b=document.body.classList; return !b.contains('playing')&&!b.contains('editing')&&(document.getElementById('menu').classList.contains('show')||document.getElementById('rank').classList.contains('show')); };
+  function tick(){ const m=enMenu(); btn.hidden=!m;
+    if(on&&m){ if(au.paused){ const pr=au.play(); if(pr&&pr.then) pr.then(()=>{ bloq=false; pinta(); },()=>{ bloq=true; pinta(); }); } }
+    else if(!au.paused) au.pause(); }
+  btn.addEventListener('click',e=>{ e.stopPropagation(); on=!on; try{ localStorage.setItem('cafecito-musica',on?'si':'no'); }catch(err){} pinta(); tick(); });
+  for(const ev of ['pointerdown','keydown','touchstart']) window.addEventListener(ev,()=>{ if(bloq) tick(); },true);
+  pinta(); tick(); setInterval(tick,400);
+  window.__musica={estado:()=>({on,sonando:!au.paused,bloqueada:bloq,tiempo:au.currentTime,boton:!btn.hidden})};
 })();
 </script>
 </body>
