@@ -2719,7 +2719,7 @@ window.__cafe={engine,E,layout,validate,sanitizeMap,ORIGINAL,ETAPA2,ETAPA3,Store
   let on=true; try{ on=localStorage.getItem('cafecito-musica')!=='no'; }catch(e){}
   const au=document.createElement('audio'); au.loop=true; au.preload='auto'; au.volume=0.5;
   const base=/^https?:/.test(location.protocol)?'/musica/':'musica/'; // ruta absoluta en la web: sirve igual en /, /etapas y /gestor
-  for(const [src,type] of [[base+'bossa-del-ascensor.ogg','audio/ogg'],[base+'bossa-del-ascensor.mp3','audio/mpeg']]){ const so=document.createElement('source'); so.src=src; so.type=type; au.appendChild(so); }
+  for(const [src,type] of [[base+'bossa-del-ascensor.m4a','audio/mp4'],[base+'bossa-del-ascensor.mp3','audio/mpeg']]){ const so=document.createElement('source'); so.src=src; so.type=type; au.appendChild(so); }
   document.body.appendChild(au);
   let bloq=false; const btn=document.createElement('button'); btn.id='musicBtn'; btn.type='button'; document.body.appendChild(btn);
   const pinta=()=>{ const b=on&&bloq; btn.textContent=on?'🎵':'🔇'; btn.classList.toggle('bloq',b);
