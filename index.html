@@ -313,6 +313,7 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
     <p class="note"><a href="#" id="gOut">Salir del gestor</a></p></div>
   <div class="gcard" id="gPass" hidden><h2 class="big">Cambiar contraseña</h2><p class="brief">Mínimo 16 caracteres. Una frase larga sirve (ej. cuatro o cinco palabras que no tengan relación).</p>
     <label class="f">Nueva contraseña<input id="gP1" type="password" autocomplete="new-password"></label><label class="f">Repítela<input id="gP2" type="password" autocomplete="new-password"></label>
+    <p class="note"><button id="gPGen" class="ghost sm" type="button">🎲 Generar una al azar</button> <code id="gPShow" style="user-select:all;color:#ffcf3f"></code></p>
     <div class="row"><button id="gPOk">Guardar</button><button id="gPBack" class="ghost sm">← Inicio</button><span id="gPMsg" role="status"></span></div></div>
   <div class="gcard gwide" id="gCfg" hidden><div class="row"><button id="gCBack" class="ghost sm">← Inicio</button><h2 class="big" style="margin:0">Horarios y puntos</h2></div>
     <h3>Horario de cada día</h3><p class="note">Fuera de este horario se puede jugar el daily, pero la marca no entra al ranking. Desmarca un día para cerrarlo.</p>
@@ -2199,11 +2200,15 @@ $('gOut').addEventListener('click',e=>{ e.preventDefault(); DKEY=''; $('dailyCal
 $('gGoDaily').addEventListener('click',()=>{ gShow(null); openDailyCal(); });
 $('gGoPass').addEventListener('click',()=>{ $('gP1').value=''; $('gP2').value=''; $('gPMsg').textContent=''; gShow('pass'); setTimeout(()=>$('gP1').focus(),50); });
 $('gPBack').addEventListener('click',()=>gShow('menu'));
+const GPW='abeja agua ancla antena arbol arena avion azul balde banco barco barril bigote bocina bosque bota botella brazo brocha burro cable cactus cafe caja calle cama camello campo canal canoa canto caracol carta casa cebolla cereza cerro chaleco cielo cinta ciruela clavo cobre codo cohete collar cometa conejo copa corcho cuchara cuerda cuervo dedo delfin diente disco dragon ducha duende eco elote enano escalera escoba espejo esquina estrella faro farol fideo flauta foca fogata fresa fuego gallo ganso gato gaviota globo gorro granja grillo guante guitarra hamaca helado hielo hilo hongo hormiga horno hueso humo iglu iman isla jabon jardin jarra jaula jirafa juego kiwi koala ladrillo lago lampara lana lapiz laurel leche lechuga leon libro limon llave lobo loro luna madera maleta mango manzana mapa mar martillo mesa miel mochila molino moneda mono moto muela naranja nariz nido niebla nogal nube nuez ola olivo oreja oro oso oveja paja palmera paloma palta pan panal pantalla papaya papel pastel pato pepino pera perla perro piano pincel pinguino pino pipa pizarra plancha plato pluma polvo poncho pozo puente pulga pulpo queso radio rana raton rayo regla reloj remo rio roca rodilla rosa rueda sal salmon salsa sandia sapo seda semilla sierra silla sobre sol sombra sopa tambor taza techo tela tetera tigre tijera tomate toro torta tortuga tren trigo trompo tubo tuerca tunel uva vaca vela ventana verde viento vino violin volcan yate yeso yogur zapato zorro'.split(' ');
+$('gPGen').addEventListener('click',()=>{ const r=new Uint32Array(7); crypto.getRandomValues(r); // se genera en este navegador: no se envía a nadie hasta que aprietas Guardar
+  const w=[...r.slice(0,6)].map(x=>GPW[x%GPW.length]); const pw=w.join('-')+'-'+(r[6]%90+10);
+  $('gP1').value=pw; $('gP2').value=pw; $('gPShow').textContent=pw; $('gPMsg').textContent='Anótala o guárdala en tu gestor de contraseñas antes de guardar.'; });
 for(const id of ['gP1','gP2']) $(id).addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') $('gPOk').click(); });
 $('gPOk').addEventListener('click',async()=>{ const n=$('gP1').value, m=$('gP2').value, msg=$('gPMsg');
   if(n.length<16){ msg.textContent='Debe tener al menos 16 caracteres.'; return; } if(n!==m){ msg.textContent='No coinciden.'; return; }
   msg.textContent='Guardando…'; $('gPOk').disabled=true;
-  try{ const r=await dailyRpc('cambiar_clave_gestor',{p_nueva:n}); if(r&&r.ok){ DKEY=n; $('gP1').value=''; $('gP2').value=''; msg.textContent='Listo: la contraseña quedó cambiada.'; } else msg.textContent=(r&&r.error)||'No se pudo cambiar.'; }
+  try{ const r=await dailyRpc('cambiar_clave_gestor',{p_nueva:n}); if(r&&r.ok){ DKEY=n; $('gP1').value=''; $('gP2').value=''; $('gPShow').textContent=''; msg.textContent='Listo: la contraseña quedó cambiada.'; } else msg.textContent=(r&&r.error)||'No se pudo cambiar.'; }
   catch(e){ msg.textContent=/Clave/i.test(e.server||'')?'Tu sesión del gestor expiró: entra de nuevo.':netMsg(e); }
   finally{ $('gPOk').disabled=false; } });
 $('dHome').addEventListener('click',()=>{ if(typeof flushSave==='function') flushSave(); $('dailyCal').hidden=true; gShow('menu'); });
