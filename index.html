@@ -1567,7 +1567,8 @@ function createEngine(){
   }
   // puertas de emergencia que se cierran solas: esperan a que nadie esté en el marco; cerrada, hay que volver a mantener E
   function updateExits(dt){ for(const d of doors){ if(!d.ex||!(d.cierra>0)||!d.open) continue; d.openT+=dt; if(d.openT<d.cierra) continue;
-      if(d.solid&&pointHits([d.solid],P.x,P.z,0.34)) continue; if(bosses.some(b=>Math.hypot(b.x-d.x,b.z-d.z)<0.9)) continue;
+      const so=d.solid, enMarco=(x,z,r)=>so&&Math.hypot(x-clamp(x,so.x0,so.x1),z-clamp(z,so.z0,so.z1))<r; // la puerta abierta no cuenta como sólido: se mide su marco a mano
+      if(enMarco(P.x,P.z,0.45)||bosses.some(b=>enMarco(b.x,b.z,0.55))) continue;
       setDoor(d,false,P.x,P.z); d.hold=0; d.openT=0; if(Math.hypot(P.x-d.x,P.z-d.z)<12) toast('Se cerró la puerta de emergencia',1.6); } }
   function openExit(d){
     setDoor(d,true,P.x,P.z); d.hold=1; d.openT=0;
