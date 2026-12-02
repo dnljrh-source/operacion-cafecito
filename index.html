@@ -476,6 +476,11 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
     </section>
     <section class="sec"><h4>Mapa</h4>
       <div class="two"><label class="f">Ancho (m)<input id="eW" type="number" min="16" max="60" step="2"></label><label class="f">Largo (m)<input id="eD" type="number" min="12" max="60" step="2"></label></div>
+      <h4 style="margin:12px 0 6px">Café</h4>
+      <label class="f">Segundos para preparar el café<input id="eCafeT" type="number" min="1" max="15" step="0.5"></label>
+      <label class="chk" style="margin:6px 0"><input id="eCafeP" type="checkbox"> Minijuego al preparar (pulsos)</label>
+      <label class="f">Segundos que recorta cada acierto (máx. 3 por café)<input id="eCafeB" type="number" min="0.05" max="1" step="0.05"></label>
+      <p style="margin-top:4px">Si el jugador falla un pulso, el café vuelve a cero y tiene que apretar E de nuevo. Si no hace nada, tarda lo normal.</p>
       <div class="legend">
         <span><i style="background:#c9a77a"></i>Bajo: escritorios y mesas. No tapan.</span>
         <span><i style="background:#8fa3b8"></i>Medio: tabiques, archivadores. Tapan si vas agachado.</span>
@@ -648,6 +653,8 @@ function sanitizeMap(m){
     obj:{capsule:('capsule' in ob)?(ob.capsule?pt(ob.capsule,ORIGINAL.obj.capsule):null):pt(null,ORIGINAL.obj.capsule),
       machines:(Array.isArray(ob.machines)?ob.machines:(ob.machine?[ob.machine]:[])).slice(0,6).map(q=>pt(q,ORIGINAL.obj.machines[0])),desk:pt(ob.desk,ORIGINAL.obj.desk)},items:[],bosses:[]};
   if(!out.obj.machines.length) out.obj.machines=[pt(null,ORIGINAL.obj.machines[0])];
+  { const c=ob.cafe||{}, ti=Math.round(num(c.tiempo,4,1,15)*10)/10, bo=Math.round(num(c.bono,0.2,0.05,1)*100)/100, pu=c.pulsos===true;
+    if(ti!==4||pu||bo!==0.2) out.obj.cafe={tiempo:ti,pulsos:pu,bono:bo}; }
   out.obj.desk={x:out.start.x,z:out.start.z,r:out.start.r};
   for(const it of (Array.isArray(m.items)?m.items:[]).slice(0,900)){
     if(!it||typeof it!=='object'||!Object.prototype.hasOwnProperty.call(TYPES,it.t)) continue;
@@ -901,7 +908,7 @@ if(!window.THREE){ $('err').textContent='No se pudo cargar el motor 3D. El edito
 function createEngine(){
   let renderer;
   try{ renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true}); }catch(e){ $('err').textContent='Tu navegador no tiene WebGL activado: el juego no puede dibujarse, pero el editor sí funciona.'; $('err').hidden=false; return null; }
-  const STAND_EYE=1.6, CROUCH_EYE=0.92, BREW_TIME=4, SPEED={walk:3.1,run:5.3,crouch:1.7}, SENS=0.0022;
+  const STAND_EYE=1.6, CROUCH_EYE=0.92, CAFE={tiempo:4,pulsos:false,bono:0.2}, SPEED={walk:3.1,run:5.3,crouch:1.7}, SENS=0.0022;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.autoClear=false;
   const scene=new THREE.Scene(); scene.background=new THREE.Color(0xdfe5ea); scene.fog=new THREE.Fog(0xdfe5ea,20,46);
@@ -1309,7 +1316,7 @@ function createEngine(){
     root=null; }
   function buildLevel(map){
     clearLevel(); root=new THREE.Group(); scene.add(root); signs.length=0; workers=[]; machineLeds=[]; doors=[]; alarm=null; navG=null; fires=[]; npcs=[]; balls=[]; heldBall=null; seed=11;
-    LV=layout(map); solids=LV.solids; tall=solids.filter(s=>s.blocks&&s.h>=1.8); low=solids.filter(s=>s.blocks&&s.h>=1.1);
+    LV=layout(map); { const c=(map.obj&&map.obj.cafe)||{}; CAFE.tiempo=c.tiempo>0?c.tiempo:4; CAFE.pulsos=c.pulsos===true; CAFE.bono=c.bono>0?c.bono:0.2; } solids=LV.solids; tall=solids.filter(s=>s.blocks&&s.h>=1.8); low=solids.filter(s=>s.blocks&&s.h>=1.1);
     const W=LV.size.w, D=LV.size.d, hx=W/2, hz=D/2, big=Math.max(W,D);
     loft=LV.estilo==='loft'; WALL=loft?0xf0efeb:0xebe5d9; CORE=loft?0x76797c:WALL;
     scene.background.setHex(loft?0xd9dde0:0xdfe5ea); scene.fog.color.setHex(loft?0xd9dde0:0xdfe5ea);
@@ -1441,7 +1448,7 @@ function createEngine(){
     const lookEnd=e=>{ for(const t of e.changedTouches) if(t.identifier===lookId) lookId=null; }; canvas.addEventListener('touchend',lookEnd); canvas.addEventListener('touchcancel',lookEnd);
     const act=$('tAct');
     canvas.addEventListener('touchstart',()=>{ scTry(); },{passive:true});
-    act.addEventListener('touchstart',e=>{ e.preventDefault(); if(game.state!=='play') return; act.classList.add('on'); keys.KeyE=true;
+    act.addEventListener('touchstart',e=>{ e.preventDefault(); if(game.state!=='play') return; act.classList.add('on'); keys.KeyE=true; P.needE=false;
       if(heldBall){ throwBall(); return; } const it=currentTarget; if(it&&!it.hold&&it.ready()) it.act(); },{passive:false});
     const actEnd=e=>{ e&&e.preventDefault(); keys.KeyE=false; act.classList.remove('on'); }; act.addEventListener('touchend',actEnd); act.addEventListener('touchcancel',actEnd);
     $('tCrouch').addEventListener('touchstart',e=>{ e.preventDefault(); if(game.state!=='play') return; P.crouch=!P.crouch; },{passive:false});
@@ -1485,7 +1492,7 @@ function createEngine(){
     $('wRank').textContent=game.spotted===0&&game.maxS<0.3?'★★★ Fantasma de oficina':game.spotted===0?'★★ Ninja del café':'★ Sobreviviente con taza';
     game.overlay=true; showScreen('win');
     try{ const o=LV.obj, sp=LV.start, hy=(a,b)=>Math.max(0,Math.hypot(a.x-b.x,a.z-b.z)-1.9);
-      const lb=Math.min(...o.machines.map(m=>((o.capsule?hy(sp,o.capsule)+hy(o.capsule,m):hy(sp,m))/SPEED.run)+BREW_TIME-SC_MAX*SC_BONO+hy(m,LV.start)/SPEED.walk));
+      const lb=Math.min(...o.machines.map(m=>((o.capsule?hy(sp,o.capsule)+hy(o.capsule,m):hy(sp,m))/SPEED.run)+CAFE.tiempo-(CAFE.pulsos?SC_MAX*CAFE.bono:0)+hy(m,LV.start)/SPEED.walk));
       document.dispatchEvent(new CustomEvent('cafe-win',{detail:{m:current.name||'Mapa',t,s:game.spotted,st:game.spotted===0&&game.maxS<0.3?3:game.spotted===0?2:1,lb,fromEditor:current.fromEditor,ghost:ghostUsed,seq:run.seq,ruta:run.ruta.slice(),map:LV}})); }catch(e){ console.error(e); } }
   $('retryBtn').addEventListener('click',restart); $('againBtn').addEventListener('click',restart); $('restartBtn').addEventListener('click',restart); $('resumeBtn').addEventListener('click',resume);
   let currentTarget=null;
@@ -1497,7 +1504,7 @@ function createEngine(){
     if(game.state==='play'){
       if(e.code==='Space'&&!e.repeat&&scTry()) return;
       if(e.code==='KeyC'&&!e.repeat) P.crouch=!P.crouch;
-      if(e.code==='KeyE'&&!e.repeat){ if(heldBall){ throwBall(); return; } const it=currentTarget; if(it&&!it.hold&&it.ready()) it.act(); }
+      if(e.code==='KeyE'&&!e.repeat){ P.needE=false; if(heldBall){ throwBall(); return; } const it=currentTarget; if(it&&!it.hold&&it.ready()) it.act(); }
       if(e.code==='KeyR'&&!e.repeat){ restart(); return; }
       if(e.code==='KeyG'&&!e.repeat&&((typeof ENV!=='undefined'&&ENV==='dev')||PAGE==='gestor')){ setGhost(!ghost); toast(ghost?'Modo fantasma activado: los jefes no te ven (G para quitarlo)':'Modo fantasma desactivado',2.2); }
       if((e.code==='Escape'&&dragMode)||e.code==='KeyP') pause();
@@ -1531,24 +1538,25 @@ function createEngine(){
     currentTarget=best; P.brewing=false;
     for(const d of doors) d.held=false;
     if(best&&best.hold&&best.ready()&&keys.KeyE&&best.holdStep){ best.holdStep(dt); }
-    else if(best&&best.hold&&best.ready()&&keys.KeyE){ P.brewing=true; const before=P.brew; P.brew=Math.min(1,P.brew+dt/BREW_TIME);
+    else if(best&&best.hold&&best.ready()&&keys.KeyE&&!P.needE){ P.brewing=true; const before=P.brew; P.brew=Math.min(1,P.brew+dt/CAFE.tiempo);
       if(Math.floor(before*16)!==Math.floor(P.brew*16)) sfx.brew();
       if(P.brew>=1){ P.coffee=true; P.capsule=false; rec(); sfx.done(); toast('¡Café listo! Vuelve a tu escritorio, sin correr.'); } }
     scUpdate(dt);
   }
   /* pulsos al preparar el café (estilo Dead by Daylight): una aguja gira y, si haces clic o Espacio cuando pasa por la zona blanca,
      el café queda 0,2 s antes. Si fallas, aparece otro pulso para volver a intentar; si no haces nada, el café tarda lo normal. Máximo 3 aciertos por café. */
-  const SC={on:false,t:0,wait:0.6,zone:0,ok:0,flash:0,flashOk:false,seen:false}, SC_SPIN=1.1, SC_ZW=0.13, SC_MAX=3, SC_BONO=0.2;
+  const SC={on:false,t:0,wait:0.6,zone:0,ok:0,flash:0,flashOk:false,seen:false}, SC_SPIN=1.1, SC_ZW=0.13, SC_MAX=3;
   const scBox=document.createElement('div'); scBox.id='sc'; scBox.hidden=true;
   scBox.innerHTML='<svg viewBox="-50 -50 100 100"><circle r="38" class="trk"/><path class="zone"/><line x1="0" y1="0" x2="0" y2="-44"/></svg><small>Clic o Espacio</small>';
   document.body.appendChild(scBox); const scZone=scBox.querySelector('.zone'), scNeedle=scBox.querySelector('line'), scTrk=scBox.querySelector('.trk');
   const scPt=a=>`${(38*Math.sin(a*2*Math.PI)).toFixed(2)} ${(-38*Math.cos(a*2*Math.PI)).toFixed(2)}`;
-  function scReset(){ SC.on=false; SC.t=0; SC.wait=0.6; SC.ok=0; SC.flash=0; scBox.hidden=true; }
+  function scReset(){ SC.on=false; SC.t=0; SC.wait=0.6; SC.ok=0; SC.flash=0; scBox.hidden=true; P.needE=false; }
+  const fmtS=v=>String(Math.round(v*100)/100).replace('.',',')+' s';
   function scUpdate(dt){
-    if(P.brewing&&!P.coffee&&SC.ok<SC_MAX&&game.state==='play'){
+    if(CAFE.pulsos&&P.brewing&&!P.coffee&&SC.ok<SC_MAX&&game.state==='play'){
       if(SC.on){ SC.t+=dt/SC_SPIN; if(SC.t>=1){ SC.on=false; SC.wait=0.45; } }
       else { SC.wait-=dt; if(SC.wait<=0){ SC.on=true; SC.t=0; SC.zone=0.35+Math.random()*0.45; tone(760,0.05,'sine',0.05);
-        if(!SC.seen){ SC.seen=true; toast('Clic o Espacio cuando la aguja pase por la zona blanca: el café sale 0,2 s antes',3); } } } }
+        if(!SC.seen){ SC.seen=true; toast('Clic o Espacio cuando la aguja pase por la zona blanca: el café sale '+fmtS(CAFE.bono)+' antes. Si fallas, se reinicia',3.2); } } } }
     else { SC.on=false; if(!P.brewing) SC.wait=0.6; }
     SC.flash=Math.max(0,SC.flash-dt);
     scBox.hidden=!(SC.on||SC.flash>0); if(scBox.hidden) return;
@@ -1556,8 +1564,10 @@ function createEngine(){
     scNeedle.setAttribute('transform',`rotate(${(SC.t*360).toFixed(1)})`);
     scBox.classList.toggle('ok',SC.flash>0&&SC.flashOk); scBox.classList.toggle('bad',SC.flash>0&&!SC.flashOk); }
   function scTry(){ if(!SC.on||game.state!=='play') return false; const hit=SC.t>=SC.zone&&SC.t<=SC.zone+SC_ZW; SC.on=false; SC.flash=0.35; SC.flashOk=hit;
-    if(hit){ SC.ok++; P.brew=Math.min(1,P.brew+SC_BONO/BREW_TIME); SC.wait=0.5; tone(880,0.07,'square',0.05); tone(1320,0.1,'square',0.05,0,0.06); toast('¡Bien! −0,2 s',1); }
-    else { SC.wait=0.35; tone(150,0.18,'sawtooth',0.05); }
+    if(hit){ SC.ok++; P.brew=Math.min(1,P.brew+CAFE.bono/CAFE.tiempo); SC.wait=0.5; tone(880,0.07,'square',0.05); tone(1320,0.1,'square',0.05,0,0.06); toast('¡Bien! −'+fmtS(CAFE.bono),1); }
+    else { // falló: se pierde lo preparado, se quita el pulso y hay que soltar y volver a apretar E
+      SC.flash=0; SC.ok=0; SC.wait=0.6; scBox.hidden=true; P.brew=0; P.brewing=false; P.needE=true; tone(150,0.18,'sawtooth',0.05); tone(110,0.25,'sawtooth',0.04,0,0.1);
+      toast('¡Fallaste! El café se reinició: vuelve a apretar E',2.4); }
     return true; }
   function setDoor(d,open,fx,fz){
     if(!open&&d.solid&&pointHits([d.solid],P.x,P.z,0.32)){ toast('Sal del marco para cerrar la puerta'); return; }
@@ -2175,7 +2185,7 @@ function refreshEditorUI(){
   const st=$('eStatus'); st.className='badge'+(E.meta.status==='afinado'?' afinado':E.meta.status==='para-afinar'?' para':'');
   st.textContent=isBuiltin(E.id)?(cloudEdit()?(ENV==='prod'?'Oficial · prod':'Oficial · dev'):'Original'):E.meta.status==='afinado'?'Afinado por Claude':E.meta.status==='para-afinar'?'Para afinar':'Borrador';
   $('eNotes').value=E.meta.notas||''; $('claudeNote').hidden=!E.meta.notaClaude; $('claudeNoteText').textContent=E.meta.notaClaude||'';
-  $('eW').value=E.map.size.w; $('eD').value=E.map.size.d;
+  $('eW').value=E.map.size.w; $('eD').value=E.map.size.d; cafeUI();
   $('ePlay').disabled=!engine; if(!engine) $('ePlay').title='El juego 3D no está disponible en este navegador';
   $('eUndo').disabled=!E.undo.length; $('eRedo').disabled=!E.redo.length;
   if(isBuiltin(E.id)) $('eSave').textContent=cloudEdit()?(E.cloudState||'Etapa oficial de '+ENV+' · se guarda en la nube'):'Al editar se crea tu copia';
@@ -2389,6 +2399,11 @@ $('eUndo').addEventListener('click',undo); $('eRedo').addEventListener('click',r
 $('eName').addEventListener('input',()=>{ if(isBuiltin(E.id)) return; E.meta.name=$('eName').value.slice(0,40)||'Sin nombre'; scheduleSave(); });
 $('eName').addEventListener('change',()=>{ flushSave(); fillMapSelect($('eMap'),E.id,true); });
 $('eNotes').addEventListener('input',()=>{ if(isBuiltin(E.id)){ snapshot(); } E.meta.notas=$('eNotes').value.slice(0,1200); scheduleSave(); });
+function cafeUI(){ const c=E.map.obj.cafe||{}; $('eCafeT').value=c.tiempo||4; $('eCafeP').checked=c.pulsos===true; $('eCafeB').value=c.bono||0.2; $('eCafeB').disabled=c.pulsos!==true; }
+function cafeSet(){ const ti=Math.round(num($('eCafeT').value,4,1,15)*2)/2, bo=Math.round(num($('eCafeB').value,0.2,0.05,1)*100)/100, pu=$('eCafeP').checked; snapshot();
+  if(ti!==4||pu||bo!==0.2) E.map.obj.cafe={tiempo:ti,pulsos:pu,bono:bo}; else delete E.map.obj.cafe; cafeUI(); changed(); }
+for(const id of ['eCafeT','eCafeP','eCafeB']) $(id).addEventListener('change',cafeSet);
+for(const id of ['eCafeT','eCafeB']) $(id).addEventListener('keydown',e=>e.stopPropagation());
 for(const [id,k] of [['eW','w'],['eD','d']]) $(id).addEventListener('change',()=>{ const v=Math.round(num($(id).value,E.map.size[k],k==='w'?16:12,60)/2)*2; snapshot(); E.map.size[k]=v; $(id).value=v; changed(); fit(); });
 $('eNew').addEventListener('click',()=>{ flushSave(); const id=newId(); const m={v:1,name:'Mapa nuevo',size:{w:28,d:20},start:{x:-11,z:7,r:0},obj:{capsule:{x:-11,z:-7,r:90},machines:[{x:11,z:-7,r:270}],desk:{x:-11,z:5.5,r:180}},items:[],bosses:[]};
   persist(id,{name:'Mapa nuevo',status:'borrador',notas:'',notaClaude:'',by:'daniel',parent:'',updated:new Date().toISOString(),map:m},s=>{ $('eSave').textContent=s; }); loadIntoEditor(id); toast('Mapa en blanco listo. Empieza por los muros.'); });
