@@ -796,6 +796,13 @@ function pointHits(solids,x,z,rad){ for(const s of solids){ if(s.off) continue;
   if(s.seg){ if(x<s.x0-rad||x>s.x1+rad||z<s.z0-rad||z>s.z1+rad) continue; if(segDist(x,z,s.ax,s.az,s.bx,s.bz).d<rad+s.r) return s; continue; }
   const cx=clamp(x,s.x0,s.x1),cz=clamp(z,s.z0,s.z1); if((x-cx)**2+(z-cz)**2<rad*rad) return s; } return null; }
 
+/* grilla de muros para que el servidor valide los recorridos del ranking: celdas de 0,2 m; bloqueada si su centro queda a menos de 0,1 m de un sólido
+   (las puertas cuentan como libres). Bit k = fila*nx+columna, byte k>>3, bit k&7 (el orden de get_bit de Postgres). */
+function gridOf(map){ const L=layout(map), sol=L.solids.filter(s=>!s.door), c=0.2, W=L.size.w, D=L.size.d, nx=Math.ceil(W/c), nz=Math.ceil(D/c), x0=-W/2, z0=-D/2;
+  const by=new Uint8Array(Math.ceil(nx*nz/8));
+  for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ if(pointHits(sol,x0+(i+0.5)*c,z0+(j+0.5)*c,0.1)){ const k=j*nx+i; by[k>>3]|=1<<(k&7); } }
+  let bin=''; for(let i=0;i<by.length;i++) bin+=String.fromCharCode(by[i]);
+  return {c,x0,z0,nx,nz,b:btoa(bin)}; }
 function validate(map,L){
   const out=[], W=map.size.w, D=map.size.d, hx=W/2, hz=D/2;
   const inMap=(p)=>Math.abs(p.x)<hx-0.2&&Math.abs(p.z)<hz-0.2;
@@ -1856,7 +1863,7 @@ async function cloudSave(id,map){
   while(cloudNext){ const job=cloudNext; cloudNext=null; say('Guardando en la nube…');
     try{ // guardar en la nube exige la clave del gestor en ambos ambientes (la base ya no acepta escrituras directas)
       if(!DKEY){ const k=window.prompt('Para guardar la etapa en la nube escribe la clave del gestor:'); if(!k||!k.trim()) throw Object.assign(new Error('sin clave'),{sinClave:true}); DKEY=k.trim(); }
-      await dailyRpc(ENV==='prod'?'guardar_mapa_prod':'guardar_mapa_dev',{p_id:job.id,p_doc:job.map});
+      await dailyRpc(ENV==='prod'?'guardar_mapa_prod':'guardar_mapa_dev',{p_id:job.id,p_doc:Object.assign({},job.map,{grid:gridOf(job.map)})});
       try{ localStorage.removeItem('cafecito-dev-pend-'+job.id); }catch(e){} say('Guardado en la nube'); }
     catch(e){ console.error(e); try{ localStorage.setItem('cafecito-dev-pend-'+job.id,JSON.stringify(job.map)); }catch(err){}
       say(e.sinClave?'Sin la clave del gestor: quedó solo en este navegador':/Clave/i.test(e.server||e.message||'')?'Clave incorrecta: quedó solo en este navegador':'Sin conexión: quedó en este navegador y se sube al volver'); } }
@@ -2314,7 +2321,7 @@ function enterDaily(f){ flushSave(); let cfg=DCAL.list.get(f), from=null;
   E.meta={name:DAILY_PFX+f,status:'original',notas:'',notaClaude:'',by:'daniel',parent:''};
   $('dailyCal').hidden=true; setTool('sel'); recompute(); refreshEditorUI(); resizeCanvas(); fit(); E.fitted=cw>=10; draw();
   toast(cfg?'Daily del '+f+'. Lo que cambies se guarda solo para ese día.':from?'Día nuevo: parte como copia del '+from+'. Lo que cambies se guarda para el '+f+'.':'Día nuevo: parte como la Etapa 3. Lo que cambies se guarda para el '+f+'.',4); }
-function saveDailyNow(){ const d=E.daily; if(!d) return; const map=clone(E.map); map.name=DAILY_PFX+d.fecha; map.obj.desk={x:map.start.x,z:map.start.z,r:map.start.r}; const cfg={map,cafetera:Math.min(d.cafetera,map.obj.machines.length-1)};
+function saveDailyNow(){ const d=E.daily; if(!d) return; const map=clone(E.map); map.name=DAILY_PFX+d.fecha; map.obj.desk={x:map.start.x,z:map.start.z,r:map.start.r}; const cfg={map,cafetera:Math.min(d.cafetera,map.obj.machines.length-1),grid:gridOf(map)};
   const say=t=>{ E.dailyState=t; if(E.daily===d) $('eSave').textContent=t; }; say('Guardando el daily…');
   dailyRpc('guardar_daily',{p_fecha:d.fecha,p_config:cfg}).then(()=>{ DCAL.list.set(d.fecha,cfg); d.nuevo=false; delete dailyCache[d.fecha]; delete dailyCache.hoy; if(!DAILY||DAILY.fecha===d.fecha||d.fecha===hoyCL()){ DAILY=null; loadDaily(); } say('Daily guardado'); })
     .catch(e=>{ say(/Clave/i.test(e.server||'')?'Clave incorrecta: abre «Daily» y escríbela de nuevo':'No se pudo guardar el daily: '+netMsg(e)); }); }
@@ -2781,7 +2788,7 @@ if(PAGE==='daily'){ document.body.classList.add('page-daily'); document.title='D
 if(PAGE==='gestor'){ document.body.classList.add('page-gestor'); document.title='Gestor del daily · '+document.title.replace('[DEV] ','');
   if(!EDITOR_ON){ $('dailyHead').hidden=false; showScreen('menu'); $('menu').querySelector('.card').innerHTML='<h2 class="big">Gestor del daily</h2><p class="brief">El gestor funciona en el ambiente de pruebas: <a href="https://dev.operacion-cafecito.pages.dev/gestor" style="color:#ffcf3f">dev.operacion-cafecito.pages.dev/gestor</a></p>'; }
   else setTimeout(()=>{ openEditor('etapa3'); $('eBack').textContent='← Calendario'; $('dHome').hidden=false; gShow('login'); },0); }
-window.__cafe={engine,E,layout,validate,sanitizeMap,ORIGINAL,ETAPA2,ETAPA3,Store,openEditor,loadIntoEditor,geo:{pointHits,segBlocked,rayLen,lineSnap}};
+window.__cafe={engine,E,layout,validate,sanitizeMap,gridOf,ORIGINAL,ETAPA2,ETAPA3,Store,openEditor,loadIntoEditor,geo:{pointHits,segBlocked,rayLen,lineSnap}};
 })();
 
 /* música del menú: "Bossa del ascensor" (composición propia) en bucle mientras estás en el menú o el ranking; se corta al jugar o al abrir el editor.
