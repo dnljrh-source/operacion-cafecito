@@ -163,6 +163,8 @@ body:not(.playing) #ghostBadge{display:none}
 #musicBtn{position:fixed;top:12px;right:12px;z-index:45;box-shadow:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(16,20,28,.72);color:#fff;font-size:19px;cursor:pointer;padding:0;line-height:1}
 #musicBtn:hover{background:rgba(40,46,58,.9)}
 #musicBtn[hidden]{display:none}
+#musicBtn.bloq{animation:musPulso 1.6s ease-in-out infinite}
+@keyframes musPulso{0%,100%{box-shadow:0 0 0 0 rgba(255,207,63,.55)}50%{box-shadow:0 0 0 9px rgba(255,207,63,0)}}
 #envBadge{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:60;background:#7c3aed;color:#fff;font:600 12px Rubik,sans-serif;padding:4px 12px;border-radius:999px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 #wMsg,#rMsg{font-size:14px;color:var(--muted)}
 [hidden]{display:none!important}
@@ -2834,17 +2836,18 @@ window.__cafe={engine,E,layout,validate,sanitizeMap,ORIGINAL,ETAPA2,ETAPA3,Store
 (function(){
   let ctx=null, bus=null, sig=0, timer=0, on=true; try{ on=localStorage.getItem('cafecito-musica')!=='no'; }catch(e){}
   const btn=document.createElement('button'); btn.id='musicBtn'; btn.type='button'; document.body.appendChild(btn);
-  const pinta=()=>{ btn.textContent=on?'🎵':'🔇'; btn.title=on?'Silenciar música':'Activar música'; btn.setAttribute('aria-label',btn.title); };
+  const pinta=()=>{ const bloq=on&&(!ctx||ctx.state==='suspended'); btn.textContent=on?'🎵':'🔇'; btn.classList.toggle('bloq',bloq);
+    btn.title=bloq?'Haz clic en cualquier parte para escuchar la música':on?'Silenciar música':'Activar música'; btn.setAttribute('aria-label',btn.title); };
   const enMenu=()=>{ const b=document.body.classList; return !b.contains('playing')&&!b.contains('editing')&&(document.getElementById('menu').classList.contains('show')||document.getElementById('rank').classList.contains('show')); };
-  function iniciar(){ if(!ctx){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return; ctx=new C(); } if(ctx.state==='suspended') ctx.resume().catch(()=>{}); }
-  function sonar(){ if(bus||!ctx||ctx.state!=='running') return; bus=ctx.createGain(); bus.gain.setValueAtTime(0.0001,ctx.currentTime); bus.gain.exponentialRampToValueAtTime(0.5,ctx.currentTime+1.2); bus.connect(ctx.destination);
-    sig=ctx.currentTime+0.1; sig+=CafeMusica.agendar(ctx,bus,sig,'bossa'); }
+  function iniciar(){ if(!ctx){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return; ctx=new C(); ctx.onstatechange=()=>pinta(); } if(ctx.state==='suspended') ctx.resume().then(()=>{ pinta(); tick(); }).catch(()=>{}); }
+  function sonar(){ if(bus||!ctx||ctx.state==='closed') return; bus=ctx.createGain(); bus.gain.setValueAtTime(0.0001,ctx.currentTime); bus.gain.linearRampToValueAtTime(0.5,ctx.currentTime+0.25); bus.connect(ctx.destination);
+    sig=ctx.currentTime+0.03; sig+=CafeMusica.agendar(ctx,bus,sig,'bossa'); }
   function callar(){ if(!bus) return; const b=bus; bus=null; const t=ctx.currentTime; b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(Math.max(0.0001,b.gain.value),t); b.gain.exponentialRampToValueAtTime(0.0001,t+0.6); setTimeout(()=>{ try{ b.disconnect(); }catch(e){} },800); }
   function tick(){ const debe=on&&enMenu(); btn.hidden=!enMenu(); if(!debe){ callar(); return; } iniciar(); if(!bus) sonar(); else if(ctx.currentTime>sig-6) sig+=CafeMusica.agendar(ctx,bus,sig,'bossa'); }
   btn.addEventListener('click',e=>{ e.stopPropagation(); on=!on; try{ localStorage.setItem('cafecito-musica',on?'si':'no'); }catch(err){} pinta(); if(on){ iniciar(); } tick(); });
   // los navegadores solo dejan sonar audio después de un clic o una tecla
-  const desbloquea=()=>{ if(on){ iniciar(); setTimeout(tick,50); } };
-  window.addEventListener('pointerdown',desbloquea,true); window.addEventListener('keydown',desbloquea,true);
+  const desbloquea=()=>{ if(on){ iniciar(); tick(); } };
+  for(const ev of ['pointerdown','keydown','touchstart']) window.addEventListener(ev,desbloquea,true);
   pinta(); setInterval(tick,400); tick();
   window.__musica={estado:()=>({on,sonando:!!bus,vueltaHasta:sig,ahora:ctx?ctx.currentTime:0,ctx:ctx?ctx.state:'sin crear',boton:!btn.hidden})};
 })();
