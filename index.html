@@ -160,6 +160,9 @@ body.alarm::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:
 body:not(.playing) #ghostBadge{display:none}
 .nums{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:6px 0 4px}.nums label.f{margin:0;font-size:12px}.nums input{width:100%;box-sizing:border-box}
 #eGrid{margin-right:6px;background:#2a2f38;color:#fff;border:1px solid #444b57;border-radius:8px;padding:5px 6px;font:600 12px Rubik,sans-serif}
+#musicBtn{position:fixed;top:12px;right:12px;z-index:45;box-shadow:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(16,20,28,.72);color:#fff;font-size:19px;cursor:pointer;padding:0;line-height:1}
+#musicBtn:hover{background:rgba(40,46,58,.9)}
+#musicBtn[hidden]{display:none}
 #envBadge{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:60;background:#7c3aed;color:#fff;font:600 12px Rubik,sans-serif;padding:4px 12px;border-radius:999px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 #wMsg,#rMsg{font-size:14px;color:var(--muted)}
 [hidden]{display:none!important}
@@ -2705,6 +2708,145 @@ if(PAGE==='gestor'){ document.body.classList.add('page-gestor'); document.title=
   if(!EDITOR_ON){ $('dailyHead').hidden=false; showScreen('menu'); $('menu').querySelector('.card').innerHTML='<h2 class="big">Gestor del daily</h2><p class="brief">El gestor funciona en el ambiente de pruebas: <a href="https://dev.operacion-cafecito.pages.dev/gestor" style="color:#ffcf3f">dev.operacion-cafecito.pages.dev/gestor</a></p>'; }
   else setTimeout(()=>{ openEditor('etapa3'); $('eBack').textContent='← Calendario'; $('dHome').hidden=false; gShow('login'); },0); }
 window.__cafe={engine,E,layout,validate,sanitizeMap,ORIGINAL,ETAPA2,ETAPA3,Store,openEditor,loadIntoEditor,geo:{pointHits,segBlocked,rayLen,lineSnap}};
+})();
+
+/* Operación Cafecito — música de espera del menú (composiciones originales, síntesis Web Audio, sin archivos)
+   CafeMusica.TEMAS: 'bossa' | 'espera' | 'lounge'
+   CafeMusica.agendar(ctx, destino, t0, tema) agenda una vuelta completa desde t0 y devuelve su duración en segundos. */
+(function(g){
+  const NOTA={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
+  const f=n=>{ const m=/^([A-G][#b]?)(-?\d)$/.exec(n); return 440*Math.pow(2,(NOTA[m[1]]+12*(+m[2]+1)-69)/12); };
+
+  function kit(ctx,out){
+    let ruido=null; const noise=()=>{ if(ruido) return ruido; const b=ctx.createBuffer(1,ctx.sampleRate*1,ctx.sampleRate), d=b.getChannelData(0); let s=7; for(let i=0;i<d.length;i++){ s=(s*16807)%2147483647; d[i]=s/1073741823-1; } return ruido=b; };
+    const env=(gn,t,a,peak,dec,sus,rel,dur)=>{ gn.gain.setValueAtTime(0.0001,t); gn.gain.linearRampToValueAtTime(peak,t+a); gn.gain.setTargetAtTime(peak*sus,t+a,dec/3); gn.gain.setTargetAtTime(0.0001,t+dur,rel/4); };
+    const voz=(t,dur,rel)=>{ const gn=ctx.createGain(); gn.connect(out); return {gn,stop:t+dur+rel+0.1}; };
+    return {
+      // piano eléctrico tipo Rhodes (FM suave)
+      ep(t,n,dur,vel=0.5){ const {gn,stop}=voz(t,dur,0.6), c=ctx.createOscillator(), m=ctx.createOscillator(), mg=ctx.createGain(), fr=f(n);
+        c.frequency.value=fr; m.frequency.value=fr; mg.gain.setValueAtTime(fr*1.6*vel,t); mg.gain.exponentialRampToValueAtTime(fr*0.12+1,t+0.9);
+        m.connect(mg).connect(c.frequency); c.connect(gn); env(gn,t,0.006,0.22*vel,1.4,0.35,0.6,dur); c.start(t); m.start(t); c.stop(stop); m.stop(stop); },
+      // vibráfono con trémolo
+      vib(t,n,dur,vel=0.5){ const {gn,stop}=voz(t,dur,1.2), o=ctx.createOscillator(), o2=ctx.createOscillator(), g2=ctx.createGain(), tr=ctx.createOscillator(), tg=ctx.createGain(), am=ctx.createGain();
+        o.frequency.value=f(n); o2.frequency.value=f(n)*4; g2.gain.value=0.12; tr.frequency.value=5.2; tg.gain.value=0.35; am.gain.value=0.65;
+        tr.connect(tg).connect(am.gain); o.connect(am); o2.connect(g2).connect(am); am.connect(gn); env(gn,t,0.004,0.2*vel,1.8,0.25,1.2,dur);
+        [o,o2,tr].forEach(x=>{ x.start(t); x.stop(stop); }); },
+      // marimba
+      marimba(t,n,dur,vel=0.5){ const {gn,stop}=voz(t,0.05,0.5), o=ctx.createOscillator(), o2=ctx.createOscillator(), g2=ctx.createGain();
+        o.frequency.value=f(n); o2.frequency.value=f(n)*3.98; g2.gain.setValueAtTime(0.5,t); g2.gain.exponentialRampToValueAtTime(0.001,t+0.12);
+        o.connect(gn); o2.connect(g2).connect(gn); gn.gain.setValueAtTime(0.0001,t); gn.gain.linearRampToValueAtTime(0.32*vel,t+0.004); gn.gain.exponentialRampToValueAtTime(0.0005,t+Math.min(0.9,0.35+dur*0.3));
+        o.start(t); o2.start(t); o.stop(t+1); o2.stop(t+1); },
+      // bajo (pulsado o eléctrico)
+      bajo(t,n,dur,vel=0.6,brillo=650){ const {gn,stop}=voz(t,dur,0.15), o=ctx.createOscillator(), s=ctx.createOscillator(), lp=ctx.createBiquadFilter();
+        o.type='triangle'; o.frequency.value=f(n); s.frequency.value=f(n); lp.type='lowpass'; lp.frequency.setValueAtTime(brillo*2,t); lp.frequency.exponentialRampToValueAtTime(brillo,t+0.25);
+        o.connect(lp); s.connect(lp); lp.connect(gn); env(gn,t,0.008,0.34*vel,0.5,0.55,0.15,dur); [o,s].forEach(x=>{ x.start(t); x.stop(stop); }); },
+      // colchón de sintetizador
+      pad(t,notas,dur,vel=0.4,corte=1100){ const {gn,stop}=voz(t,dur,1.2), lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=corte; lp.Q.value=0.4; lp.connect(gn);
+        for(const n of notas) for(const det of [-7,6]){ const o=ctx.createOscillator(); o.type='sawtooth'; o.frequency.value=f(n); o.detune.value=det; const og=ctx.createGain(); og.gain.value=0.5/notas.length; o.connect(og).connect(lp); o.start(t); o.stop(stop); }
+        env(gn,t,0.45,0.16*vel,1.5,0.85,1.2,dur); },
+      // melodía "de teléfono": cuadrada filtrada con vibrato
+      lead(t,n,dur,vel=0.5){ const {gn,stop}=voz(t,dur,0.25), o=ctx.createOscillator(), lp=ctx.createBiquadFilter(), v=ctx.createOscillator(), vg=ctx.createGain();
+        o.type='square'; o.frequency.value=f(n); lp.type='lowpass'; lp.frequency.value=1700; v.frequency.value=5.5; vg.gain.value=6; v.connect(vg).connect(o.detune);
+        o.connect(lp).connect(gn); env(gn,t,0.02,0.09*vel,0.4,0.7,0.25,dur); o.start(t); v.start(t); o.stop(stop); v.stop(stop); },
+      bombo(t,vel=0.6){ const gn=ctx.createGain(), o=ctx.createOscillator(); o.frequency.setValueAtTime(110,t); o.frequency.exponentialRampToValueAtTime(45,t+0.15);
+        gn.gain.setValueAtTime(0.55*vel,t); gn.gain.exponentialRampToValueAtTime(0.001,t+0.3); o.connect(gn).connect(out); o.start(t); o.stop(t+0.35); },
+      aro(t,vel=0.5){ const gn=ctx.createGain(), s=ctx.createBufferSource(), bp=ctx.createBiquadFilter(); s.buffer=noise(); bp.type='bandpass'; bp.frequency.value=1900; bp.Q.value=4;
+        gn.gain.setValueAtTime(0.5*vel,t); gn.gain.exponentialRampToValueAtTime(0.001,t+0.06); s.connect(bp).connect(gn).connect(out); s.start(t,Math.random()*0.5); s.stop(t+0.08); },
+      platillo(t,vel=0.3,largo=0.05){ const gn=ctx.createGain(), s=ctx.createBufferSource(), hp=ctx.createBiquadFilter(); s.buffer=noise(); hp.type='highpass'; hp.frequency.value=7000;
+        gn.gain.setValueAtTime(0.25*vel,t); gn.gain.exponentialRampToValueAtTime(0.001,t+largo); s.connect(hp).connect(gn).connect(out); s.start(t,Math.random()*0.5); s.stop(t+largo+0.02); },
+      escobilla(t,vel=0.3){ const gn=ctx.createGain(), s=ctx.createBufferSource(), bp=ctx.createBiquadFilter(); s.buffer=noise(); bp.type='bandpass'; bp.frequency.value=4200; bp.Q.value=1.6;
+        gn.gain.setValueAtTime(0.0001,t); gn.gain.linearRampToValueAtTime(0.055*vel,t+0.03); gn.gain.exponentialRampToValueAtTime(0.001,t+0.16); s.connect(bp).connect(gn).connect(out); s.start(t,Math.random()*0.5); s.stop(t+0.2); },
+      vinilo(t,dur){ const gn=ctx.createGain(), s=ctx.createBufferSource(), bp=ctx.createBiquadFilter(); s.buffer=noise(); s.loop=true; s.playbackRate.value=0.6; bp.type='bandpass'; bp.frequency.value=2500; bp.Q.value=0.6;
+        gn.gain.value=0.012; s.connect(bp).connect(gn).connect(out); s.start(t); s.stop(t+dur);
+        for(let x=t;x<t+dur;x+=0.15+((x*977)%1)*0.5){ const p=ctx.createGain(), q=ctx.createBufferSource(); q.buffer=noise(); p.gain.setValueAtTime(0.05,x); p.gain.exponentialRampToValueAtTime(0.001,x+0.012); q.connect(p).connect(out); q.start(x,((x*31)%1)*0.5); q.stop(x+0.02); } }
+    };
+  }
+
+  // reverb y mezcla de salida
+  function cadena(ctx,destino,extra){ const entrada=ctx.createGain(), seco=ctx.createGain(), hum=ctx.createGain(), conv=ctx.createConvolver(), comp=ctx.createDynamicsCompressor();
+    const len=ctx.sampleRate*2.2, ir=ctx.createBuffer(2,len,ctx.sampleRate); for(let c=0;c<2;c++){ const d=ir.getChannelData(c); let s=11+c; for(let i=0;i<len;i++){ s=(s*16807)%2147483647; d[i]=(s/1073741823-1)*Math.pow(1-i/len,3.2); } }
+    conv.buffer=ir; seco.gain.value=0.82; hum.gain.value=extra&&extra.reverb!==undefined?extra.reverb:0.28; comp.threshold.value=-16; comp.ratio.value=3;
+    let fin=comp; if(extra&&extra.telefono){ const hp=ctx.createBiquadFilter(), lp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=220; lp.type='lowpass'; lp.frequency.value=4200; comp.connect(hp).connect(lp); fin=lp; }
+    entrada.connect(seco).connect(comp); entrada.connect(conv).connect(hum).connect(comp); fin.connect(destino); return entrada; }
+
+  const TEMAS={
+    /* 1 · Bossa del ascensor: bossa nova en Do mayor, vibráfono + piano eléctrico, 128 bpm */
+    bossa:{ nombre:'Bossa del ascensor', bpm:128, compases:16,
+      acordes:[['C3','E3','G3','B3'],['A2','G3','C4','E4'],['D3','F3','A3','C4'],['G2','F3','B3','D4'],['E3','G3','B3','D4'],['A2','G3','C#4','E4'],['D3','F3','A3','C4'],['C3','E3','G3','B3'],
+               ['C3','E3','G3','B3'],['A2','G3','C4','E4'],['D3','F3','A3','C4'],['G2','F3','B3','D4'],['E3','G3','B3','D4'],['A2','G3','C#4','E4'],['D3','F3','A3','C4'],['C3','E3','G3','B3']],
+      bajos:[['C3','G2'],['A2','E2'],['D3','A2'],['G2','D3'],['E3','B2'],['A2','E2'],['D3','G2'],['C3','G2']],
+      mel:[[0,'E5',3],[3,'G5',1],[4,'B5',4],[8,'A5',2],[10,'G5',2],[12,'E5',4],[16,'F5',3],[19,'E5',1],[20,'D5',2],[22,'A4',2],[24,'B4',2],[26,'D5',2],[28,'F5',4],
+           [32,'G5',3],[35,'E5',1],[36,'G5',2],[38,'B5',2],[40,'C#6',3],[43,'B5',1],[44,'A5',4],[48,'F5',2],[50,'A5',2],[52,'G5',2],[54,'F5',2],[56,'E5',8],
+           [64,'E5',3],[67,'G5',1],[68,'B5',4],[72,'A5',2],[74,'G5',2],[76,'E5',4],[80,'F5',3],[83,'E5',1],[84,'D5',2],[86,'A4',2],[88,'B4',2],[90,'D5',2],[92,'F5',4],
+           [96,'G5',3],[99,'E5',1],[100,'G5',2],[102,'B5',2],[104,'C#6',3],[107,'B5',1],[108,'A5',4],[112,'D5',2],[114,'F5',2],[116,'E5',2],[118,'D5',2],[120,'C5',8]],
+      agendar(K,t0,e){ const T=this;
+        for(let b=0;b<T.compases;b++){ const tb=t0+b*8*e, ac=T.acordes[b];
+          for(const k of (b%2?[2,5]:[0,3,6])) for(const n of ac.slice(1)) K.ep(tb+k*e,n,e*1.6,0.42);           // comping bossa (clave a dos compases)
+          if(b===6||b===14){ for(const n of ['F3','B3','D4']) K.ep(tb+4*e+0.01,n,e*1.4,0.38); }                // G7 en el segundo tiempo del compás 7
+          const bj=T.bajos[b%8]; K.bajo(tb,bj[0],e*2.8,0.7); K.bajo(tb+3*e,bj[1],e*0.9,0.55); K.bajo(tb+4*e,bj[1],e*3.6,0.6);
+          K.bombo(tb,0.5); K.bombo(tb+3*e,0.3); K.bombo(tb+4*e,0.45);
+          for(const k of (b%2?[2,4]:[0,3,6])) K.aro(tb+k*e,0.35);
+          for(let k=0;k<8;k++) K.escobilla(tb+k*e,k%2?0.6:1); }
+        for(const [s,n,d] of T.mel) K.vib(t0+s*e,n,d*e,0.55);
+        return T.compases*8*e; } },
+
+    /* 2 · Por favor espere en línea: espera telefónica clásica en Fa mayor, 96 bpm, sonido "de línea" */
+    espera:{ nombre:'Por favor espere en línea', bpm:96, compases:16, telefono:true,
+      acordes:[['F3','A3','C4'],['D3','F3','A3'],['Bb2','D3','F3'],['C3','E3','G3'],['F3','A3','C4'],['D3','F3','A3'],['G3','Bb3','D4','F4'],['C3','E3','G3','Bb3']],
+      raiz:['F2','D2','Bb1','C2','F2','D2','G2','C2'], quinta:['C3','A2','F2','G2','C3','A2','D3','G2'],
+      mel:[[0,'C5',2],[2,'F5',2],[4,'A5',3],[7,'G5',1],[8,'F5',4],[12,'D5',2],[14,'E5',2],[16,'F5',2],[18,'D5',2],[20,'Bb4',3],[23,'C5',1],[24,'D5',2],[26,'E5',2],[28,'G5',4],
+           [32,'A5',2],[34,'C6',2],[36,'A5',3],[39,'G5',1],[40,'F5',4],[44,'A5',2],[46,'F5',2],[48,'G5',2],[50,'F5',2],[52,'D5',2],[54,'Bb4',2],[56,'C5',3],[59,'E5',1],[60,'G5',4],
+           [64,'C5',2],[66,'F5',2],[68,'A5',3],[71,'G5',1],[72,'F5',4],[76,'D5',2],[78,'E5',2],[80,'F5',2],[82,'D5',2],[84,'Bb4',3],[87,'C5',1],[88,'D5',2],[90,'E5',2],[92,'G5',4],
+           [96,'A5',2],[98,'C6',2],[100,'A5',3],[103,'G5',1],[104,'F5',4],[108,'A5',2],[110,'C6',2],[112,'A5',2],[114,'G5',2],[116,'E5',2],[118,'C5',2],[120,'F5',8]],
+      agendar(K,t0,e){ const T=this;
+        for(let b=0;b<T.compases;b++){ const tb=t0+b*8*e, i=b%8;
+          K.pad(tb,T.acordes[i],8*e-0.05,0.55,1300);
+          for(const [k,n] of [[0,T.raiz[i]],[3,T.quinta[i]],[4,T.raiz[i]],[6,T.quinta[i]]]) K.bajo(tb+k*e,n,e*1.5,0.62,900);
+          K.bombo(tb,0.55); K.bombo(tb+4*e,0.5); K.aro(tb+2*e,0.6); K.aro(tb+6*e,0.6);
+          for(let k=0;k<8;k++) K.platillo(tb+k*e,k%2?0.5:0.9); }
+        for(const [s,n,d] of T.mel) K.lead(t0+s*e,n,d*e*0.95,0.6);
+        return T.compases*8*e; } },
+
+    /* 3 · Lounge del piso 9: lo-fi jazz con swing, marimba y bajo caminante, 82 bpm */
+    lounge:{ nombre:'Lounge del piso 9', bpm:82, compases:16, reverb:0.34, swing:0.62,
+      acordes:[['F3','A3','C4','E4'],['F3','B3','E4'],['E3','G3','B3','D4'],['G3','C#4','F4']],
+      camina:[['D3','F3','A3','C4'],['G2','B2','D3','F3'],['C3','E3','G3','B3'],['A2','C#3','E3','G3']],
+      mel:[[2,'A4',2],[4,'C5',2],[6,'E5',2],[8,'D5',3],[11,'B4',1],[12,'A4',4],[16,'G4',2],[18,'B4',2],[20,'D5',2],[22,'E5',2],[24,'C#5',4],[28,'A4',4],
+           [34,'F5',2],[36,'E5',2],[38,'D5',2],[40,'B4',2],[42,'D5',2],[44,'F5',4],[48,'E5',6],[54,'D5',2],[56,'C#5',2],[58,'E5',2],[60,'G5',4],
+           [66,'A4',2],[68,'C5',2],[70,'E5',2],[72,'G5',3],[75,'F5',1],[76,'D5',4],[80,'E5',2],[82,'G5',2],[84,'B5',2],[86,'A5',2],[88,'G5',4],[92,'E5',4],
+           [98,'F5',2],[100,'E5',2],[102,'D5',2],[104,'C5',2],[106,'B4',2],[108,'G4',4],[112,'E5',6],[118,'D5',2],[120,'C#5',3],[123,'A4',5]],
+      agendar(K,t0,e){ const T=this, sw=k=>Math.floor(k/2)*2*e+(k%2?T.swing*2*e:0);
+        K.vinilo(t0,T.compases*8*e);
+        for(let b=0;b<T.compases;b++){ const tb=t0+b*8*e, i=b%4;
+          for(const n of T.acordes[i]) K.ep(tb+0.02,n,e*5.5,0.34); for(const n of T.acordes[i]) K.ep(tb+sw(5),n,e*2.4,0.22);
+          T.camina[i].forEach((n,q)=>K.bajo(tb+q*2*e,n,e*1.8,0.62,500));
+          K.bombo(tb,0.5); K.bombo(tb+sw(5),0.35); K.aro(tb+2*e,0.45); K.aro(tb+6*e,0.45);
+          for(let k=0;k<8;k++) K.platillo(tb+sw(k),k%2?0.45:0.7,0.07); }
+        for(const [s,n,d] of T.mel){ const st=Math.floor(s/2)*2*e+(s%2?T.swing*2*e:0); K.marimba(t0+st,n,d*e,0.62); }
+        return T.compases*8*e; } }
+  };
+
+  g.CafeMusica={ TEMAS,
+    agendar(ctx,destino,t0,tema){ const T=TEMAS[tema], out=cadena(ctx,destino,T), K=kit(ctx,out), e=60/T.bpm/2; return T.agendar(K,t0,e); } };
+})(typeof window!=='undefined'?window:globalThis);
+
+/* música del menú: "Bossa del ascensor" en bucle mientras estás en el menú o el ranking; se corta al jugar o al abrir el editor */
+(function(){
+  let ctx=null, bus=null, sig=0, timer=0, on=true; try{ on=localStorage.getItem('cafecito-musica')!=='no'; }catch(e){}
+  const btn=document.createElement('button'); btn.id='musicBtn'; btn.type='button'; document.body.appendChild(btn);
+  const pinta=()=>{ btn.textContent=on?'🎵':'🔇'; btn.title=on?'Silenciar música':'Activar música'; btn.setAttribute('aria-label',btn.title); };
+  const enMenu=()=>{ const b=document.body.classList; return !b.contains('playing')&&!b.contains('editing')&&(document.getElementById('menu').classList.contains('show')||document.getElementById('rank').classList.contains('show')); };
+  function iniciar(){ if(!ctx){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return; ctx=new C(); } if(ctx.state==='suspended') ctx.resume().catch(()=>{}); }
+  function sonar(){ if(bus||!ctx||ctx.state!=='running') return; bus=ctx.createGain(); bus.gain.setValueAtTime(0.0001,ctx.currentTime); bus.gain.exponentialRampToValueAtTime(0.5,ctx.currentTime+1.2); bus.connect(ctx.destination);
+    sig=ctx.currentTime+0.1; sig+=CafeMusica.agendar(ctx,bus,sig,'bossa'); }
+  function callar(){ if(!bus) return; const b=bus; bus=null; const t=ctx.currentTime; b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(Math.max(0.0001,b.gain.value),t); b.gain.exponentialRampToValueAtTime(0.0001,t+0.6); setTimeout(()=>{ try{ b.disconnect(); }catch(e){} },800); }
+  function tick(){ const debe=on&&enMenu(); btn.hidden=!enMenu(); if(!debe){ callar(); return; } iniciar(); if(!bus) sonar(); else if(ctx.currentTime>sig-6) sig+=CafeMusica.agendar(ctx,bus,sig,'bossa'); }
+  btn.addEventListener('click',e=>{ e.stopPropagation(); on=!on; try{ localStorage.setItem('cafecito-musica',on?'si':'no'); }catch(err){} pinta(); if(on){ iniciar(); } tick(); });
+  // los navegadores solo dejan sonar audio después de un clic o una tecla
+  const desbloquea=()=>{ if(on){ iniciar(); setTimeout(tick,50); } };
+  window.addEventListener('pointerdown',desbloquea,true); window.addEventListener('keydown',desbloquea,true);
+  pinta(); setInterval(tick,400); tick();
+  window.__musica={estado:()=>({on,sonando:!!bus,vueltaHasta:sig,ahora:ctx?ctx.currentTime:0,ctx:ctx?ctx.state:'sin crear',boton:!btn.hidden})};
 })();
 </script>
 </body>
