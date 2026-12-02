@@ -1805,10 +1805,12 @@ async function cloudSave(id,map){
   const say=t=>{ E.cloudState=t; if(E.id===id&&document.body.classList.contains('editing')) $('eSave').textContent=t; };
   if(cloudBusy) return; cloudBusy=true;
   while(cloudNext){ const job=cloudNext; cloudNext=null; say('Guardando en la nube…');
-    try{ if(ENV==='prod') await dailyRpc('guardar_mapa_prod',{p_id:job.id,p_doc:job.map});
-      else await supa('mapas_dev?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:job.id,doc:job.map})});
+    try{ // guardar en la nube exige la clave del gestor en ambos ambientes (la base ya no acepta escrituras directas)
+      if(!DKEY){ const k=window.prompt('Para guardar la etapa en la nube escribe la clave del gestor:'); if(!k||!k.trim()) throw Object.assign(new Error('sin clave'),{sinClave:true}); DKEY=k.trim(); }
+      await dailyRpc(ENV==='prod'?'guardar_mapa_prod':'guardar_mapa_dev',{p_id:job.id,p_doc:job.map});
       try{ localStorage.removeItem('cafecito-dev-pend-'+job.id); }catch(e){} say('Guardado en la nube'); }
-    catch(e){ console.error(e); try{ localStorage.setItem('cafecito-dev-pend-'+job.id,JSON.stringify(job.map)); }catch(err){} say('Sin conexión: quedó en este navegador y se sube al volver'); } }
+    catch(e){ console.error(e); try{ localStorage.setItem('cafecito-dev-pend-'+job.id,JSON.stringify(job.map)); }catch(err){}
+      say(e.sinClave?'Sin la clave del gestor: quedó solo en este navegador':/Clave/i.test(e.server||e.message||'')?'Clave incorrecta: quedó solo en este navegador':'Sin conexión: quedó en este navegador y se sube al volver'); } }
   cloudBusy=false; }
 async function cloudLoad(){
   let rows=[]; try{ rows=await supa(MAPAS_TABLA()+'?select=id,doc,actualizado')||[]; }catch(e){ console.error(e); }
