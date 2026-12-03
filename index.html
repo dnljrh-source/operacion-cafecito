@@ -1377,7 +1377,11 @@ function createEngine(){
       const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('normal',new THREE.BufferAttribute(nor,3)); if(uv) geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
       geo.setIndex(new THREE.BufferAttribute(idx,1)); geo.computeBoundingSphere();
       const mm=new THREE.Mesh(geo,G.mt); mm.castShadow=G.cs; mm.receiveShadow=G.rs; mm.matrixAutoUpdate=false; root.add(mm); despues++; }
-    root.updateMatrixWorld(true); return {antes,despues}; }
+    root.updateMatrixWorld(true);
+    // desglose de lo que queda por dibujar (diagnóstico de rendimiento)
+    const cuenta={}; let tot=0; const cat=o=>{ for(let p=o;p;p=p.parent){ if(bosses.some(b=>b.g===p)) return 'jefes'; if(workers.some(w=>w.g===p)) return 'gente sentada'; if(npcs.some(n=>n.w&&n.w.g===p)) return 'npc'; if(doors.some(d=>d.piv===p||(d.pivs||[]).includes(p))) return 'puertas'; } return 'resto'; };
+    root.traverse(o=>{ if(o.isMesh||o.isSprite||o.isPoints||o.isLine){ tot++; const k=cat(o)+(o.isMesh?(o.material&&o.material.transparent?' (transparente)':''):' ('+o.type+')'); cuenta[k]=(cuenta[k]||0)+1; } });
+    return {antes,despues,objetos:tot,cuenta,personas:{jefes:bosses.length,sentados:workers.length,npc:npcs.length}}; }
   function clearLevel(){ if(!root) return; scene.remove(root);
     root.traverse(o=>{ if(o.geometry&&!shared.has(o.geometry)) o.geometry.dispose(); const m=o.material; if(m&&m.userData&&m.userData.own){ if(m.map&&!m.userData.keepMap) m.map.dispose(); m.dispose(); } });
     root=null; }
