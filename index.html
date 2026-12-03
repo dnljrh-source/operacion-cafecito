@@ -1351,7 +1351,7 @@ function createEngine(){
   function batchStatic(){ if(!root) return;
     const dyn=new Set(), add=o=>{ if(o) dyn.add(o); };
     bosses.forEach(b=>add(b.g)); workers.forEach(w=>add(w.g)); npcs.forEach(n=>add(n.w&&n.w.g)); balls.forEach(b=>add(b.m));
-    fires.forEach(f=>{ add(f.glow); add(f.light); (f.parts||[]).forEach(add); (f.smoke||[]).forEach(add); });
+    fires.forEach(f=>{ add(f.glow); add(f.glow&&f.glow.parent); add(f.light); });
     doors.forEach(d=>{ add(d.piv); (d.pivs||[]).forEach(add); }); machineLeds.forEach(add);
     root.updateMatrixWorld(true);
     const grupos=new Map();
@@ -1442,7 +1442,7 @@ function createEngine(){
       d.innerHTML='<svg viewBox="0 0 30 30" width="30" height="30"><path d="M4 22 15 8l11 14" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'; hud.ind.appendChild(d); return d; });
     if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ for(const s of signs){ s.draw(); s.t.needsUpdate=true; } }).catch(()=>{});
   }
-  function load(map,key,name){ const js=JSON.stringify(map); if(js!==levelJSON){ buildLevel(map); batchStatic(); levelJSON=js; } levelKey=key; current.key=key; current.name=name||map.name||''; resetLevel(); }
+  function load(map,key,name){ const js=JSON.stringify(map); if(js!==levelJSON){ buildLevel(map); try{ window.__lote=batchStatic(); }catch(e){ console.error('batchStatic',e); window.__lote={error:String(e)}; } levelJSON=js; } levelKey=key; current.key=key; current.name=name||map.name||''; resetLevel(); }
 
   /* vista en primera persona */
   const vmScene=new THREE.Scene(), vmCam=new THREE.PerspectiveCamera(55,1,0.01,10);
