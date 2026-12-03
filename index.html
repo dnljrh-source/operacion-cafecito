@@ -231,6 +231,7 @@ body.editing #editor{display:grid}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .val{color:#fff;font-weight:600}
 #modal .card{width:min(640px,100%)}
+#cafeModal .card{width:min(460px,100%);max-height:calc(100vh - 32px);overflow-y:auto;display:grid;gap:8px}
 #modal textarea{min-height:220px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}
 @media(max-width:980px){
   #editor{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:max-content;overflow:auto}
@@ -488,14 +489,8 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
     <section class="sec"><h4>Mapa</h4>
       <div class="two"><label class="f">Ancho (m)<input id="eW" type="number" min="16" max="60" step="2"></label><label class="f">Largo (m)<input id="eD" type="number" min="12" max="60" step="2"></label></div>
       <h4 style="margin:12px 0 6px">Café</h4>
-      <label class="f">Segundos para preparar el café<input id="eCafeT" type="number" min="1" max="15" step="0.5"></label>
-      <label class="chk" style="margin:6px 0"><input id="eCafeP" type="checkbox"> Minijuego al preparar (pulsos)</label>
-      <label class="f">Segundos que recorta cada acierto<input id="eCafeB" type="number" min="0.05" max="1" step="0.05"></label>
-      <div class="two"><label class="f">Máx. aciertos por café<input id="eCafeM" type="number" min="1" max="6" step="1"></label><label class="f">Ancho de la zona (%)<input id="eCafeZ" type="number" min="4" max="40" step="1"></label></div>
-      <div class="two"><label class="f">Vuelta de la aguja (s)<input id="eCafeG" type="number" min="0.4" max="3" step="0.05"></label><label class="f">Pausa entre pulsos (s)<input id="eCafeS" type="number" min="0" max="3" step="0.05"></label></div>
-      <label class="f">Primer pulso a los (s)<input id="eCafeI" type="number" min="0" max="5" step="0.05"></label>
-      <p id="eCafeInfo" style="margin-top:4px"></p>
-      <p style="margin-top:4px">Si el jugador falla un pulso, el café vuelve a cero y tiene que apretar E de nuevo. Si no hace nada, tarda lo normal.</p>
+      <p id="eCafeRes" style="margin:0 0 6px"></p>
+      <button id="eCafeOpen" class="ghost sm" type="button">☕ Ajustes del café…</button>
       <div class="legend">
         <span><i style="background:#c9a77a"></i>Bajo: escritorios y mesas. No tapan.</span>
         <span><i style="background:#8fa3b8"></i>Medio: tabiques, archivadores. Tapan si vas agachado.</span>
@@ -507,6 +502,19 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
   </aside>
 </div>
 
+<div id="cafeModal" class="screen" style="z-index:41">
+  <div class="card"><h2 class="big" style="font-size:24px">Ajustes del café</h2>
+      <label class="f">Segundos para preparar el café<input id="eCafeT" type="number" min="1" max="15" step="0.5"></label>
+      <label class="chk" style="margin:6px 0"><input id="eCafeP" type="checkbox"> Minijuego al preparar (pulsos)</label>
+      <label class="f">Segundos que recorta cada acierto<input id="eCafeB" type="number" min="0.05" max="1" step="0.05"></label>
+      <div class="two"><label class="f">Máx. aciertos por café<input id="eCafeM" type="number" min="1" max="6" step="1"></label><label class="f">Ancho de la zona (%)<input id="eCafeZ" type="number" min="4" max="40" step="1"></label></div>
+      <div class="two"><label class="f">Vuelta de la aguja (s)<input id="eCafeG" type="number" min="0.4" max="3" step="0.05"></label><label class="f">Pausa entre pulsos (s)<input id="eCafeS" type="number" min="0" max="3" step="0.05"></label></div>
+      <label class="f">Primer pulso a los (s)<input id="eCafeI" type="number" min="0" max="5" step="0.05"></label>
+      <p id="eCafeInfo" style="margin-top:4px"></p>
+      <p style="margin-top:4px">Si el jugador falla un pulso, el café vuelve a cero y tiene que apretar E de nuevo. Si no hace nada, tarda lo normal.</p>
+    <div class="row" style="margin-top:14px"><button id="eCafeOk" class="sm" type="button">Listo</button></div>
+  </div>
+</div>
 <div id="modal" class="screen" style="z-index:40">
   <div class="card">
     <h2 class="big" id="mTitle" style="font-size:26px"></h2>
@@ -2451,7 +2459,13 @@ function cafeUI(){ const c=cafeLimpio(E.map.obj.cafe); for(const [id,k] of Objec
   // cuándo aparece cada pulso y cuántos alcanzan a salir si aciertas todos (cada acierto acorta el café)
   let info=''; if(c.pulsos){ const per=c.giro+c.pausa, ts=[]; let fin=c.tiempo, n=0; for(let k=0;k<c.max;k++){ const t0=c.primero+k*per; if(t0>=fin-0.05) break; ts.push(t0.toFixed(2).replace('.',',')); n++; fin-=c.bono; }
     info='Pulsos a los '+(ts.join(' · ')||'—')+' s. Acertando todo salen '+n+' de '+c.max+': el café queda en '+String(Math.round((c.tiempo-n*c.bono)*100)/100).replace('.',',')+' s.'; }
-  $('eCafeInfo').textContent=info; }
+  $('eCafeInfo').textContent=info;
+  $('eCafeRes').textContent=fmtSeg(c.tiempo)+' de café · '+(c.pulsos?'minijuego activo (−'+fmtSeg(c.bono)+' × '+c.max+')':'sin minijuego'); }
+const fmtSeg=v=>String(Math.round(v*100)/100).replace('.',',')+' s';
+$('eCafeOpen').addEventListener('click',()=>{ cafeUI(); $('cafeModal').classList.add('show'); setTimeout(()=>$('eCafeT').focus(),30); });
+$('eCafeOk').addEventListener('click',()=>$('cafeModal').classList.remove('show'));
+$('cafeModal').addEventListener('click',e=>{ if(e.target.id==='cafeModal') $('cafeModal').classList.remove('show'); });
+$('cafeModal').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Escape') $('cafeModal').classList.remove('show'); });
 function cafeSet(){ const c={pulsos:$('eCafeP').checked}; for(const [id,k] of Object.entries(CAFE_UI)) c[k]=Number($(id).value); const l=cafeLimpio(c); snapshot();
   if(cafeEsDef(l)) delete E.map.obj.cafe; else E.map.obj.cafe=l; cafeUI(); changed(); }
 for(const id of ['eCafeP',...Object.keys(CAFE_UI)]) $(id).addEventListener('change',cafeSet);
