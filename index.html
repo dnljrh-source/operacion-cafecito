@@ -1332,6 +1332,7 @@ function createEngine(){
   /* estado */
   let LV=null, solids=[], tall=[], low=[], bosses=[], workers=[], inter=[], OBJP=null, STEPS=[], found=-1, working=0, checked=new Set(), levelKey=null, levelJSON='';
   let current={key:'original',name:ORIGINAL.name,fromEditor:false,onExit:null};
+  const REINICIOS={'2026-12-03':'-r1'}; // días en que se reinició el ranking: la mejor marca guardada en el navegador vuelve a cero
   const P={x:0,z:0,yaw:0,pitch:0,eye:STAND_EYE,crouch:false,running:false,moving:false,noisy:false,capsule:false,coffee:false,brew:0,brewing:false,bob:0,warned:false};
   const game={state:'menu',time:0,catcher:null,overlay:false,spotted:0,maxS:0,seen:false};
   const keys={};
@@ -1519,7 +1520,7 @@ function createEngine(){
     $('cQuote').textContent='“'+b.lines[Math.floor(Math.random()*b.lines.length)]+'”'; $('cWho').textContent=b.name+', '+b.role.toLowerCase();
     setTimeout(()=>{ if(game.state==='caught'){ game.overlay=true; showScreen('caught'); document.body.classList.remove('playing'); } },1100); }
   function win(){ if(game.state!=='play') return; rec(); game.state='win'; clearKeys(); sfx.win(); releaseLock(); document.body.classList.remove('drag','crouch','playing');
-    const t=game.time, key='cafecito-best-'+current.key; let best=null, isBest=false; try{ best=parseFloat(localStorage.getItem(key))||null; }catch(e){}
+    const t=game.time, dia=(/(\d{4}-\d{2}-\d{2})/.exec(current.name||'')||[])[1], key='cafecito-best-'+current.key+((current.key==='daily'||current.key==='practica')&&dia?'-'+dia+(REINICIOS[dia]||''):''); let best=null, isBest=false; try{ best=parseFloat(localStorage.getItem(key))||null; }catch(e){}
     if(!best||t<best){ best=t; isBest=true; try{ localStorage.setItem(key,String(t)); }catch(e){} }
     $('wTime').textContent=fmt2(t); $('wSpot').textContent=String(game.spotted); $('wBest').textContent=fmt2(best)+(isBest?' ★':'');
     $('wRank').textContent=game.spotted===0&&game.maxS<0.3?'★★★ Fantasma de oficina':game.spotted===0?'★★ Ninja del café':'★ Sobreviviente con taza';
