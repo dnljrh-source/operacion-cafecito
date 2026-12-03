@@ -358,7 +358,7 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
       <div><h1>Operación Cafecito</h1><p class="sub">Piso 9, 10:47 am</p></div>
     </div>
     <p class="brief daily-only" id="dailyHead">Cargando el daily…</p>
-    <p class="daily-only aviso" id="dailyAviso" hidden>📢 <b>Aviso (10:03 hrs):</b> hoy cambiamos el mapa del daily y reiniciamos el ranking del día. Disculpa las molestias.</p>
+    <p class="daily-only aviso" id="dailyAviso" hidden></p>
     <div class="daily-only dbest" id="dailyBest" hidden></div>
     <p class="daily-only dweek" id="dailyWeek" hidden></p>
     <p class="daily-only dhora" id="dailyHora" hidden></p>
@@ -1335,6 +1335,7 @@ function createEngine(){
   /* estado */
   let LV=null, solids=[], tall=[], low=[], bosses=[], workers=[], inter=[], OBJP=null, STEPS=[], found=-1, working=0, checked=new Set(), levelKey=null, levelJSON='';
   let current={key:'original',name:ORIGINAL.name,fromEditor:false,onExit:null};
+  const REINICIOS={'2026-12-03':'-r1'}; // días en que se reinició el ranking: la mejor marca guardada en el navegador vuelve a cero
   const P={x:0,z:0,yaw:0,pitch:0,eye:STAND_EYE,crouch:false,running:false,moving:false,noisy:false,capsule:false,coffee:false,brew:0,brewing:false,bob:0,warned:false};
   const game={state:'menu',time:0,catcher:null,overlay:false,spotted:0,maxS:0,seen:false};
   const keys={};
@@ -1522,7 +1523,7 @@ function createEngine(){
     $('cQuote').textContent='“'+b.lines[Math.floor(Math.random()*b.lines.length)]+'”'; $('cWho').textContent=b.name+', '+b.role.toLowerCase();
     setTimeout(()=>{ if(game.state==='caught'){ game.overlay=true; showScreen('caught'); document.body.classList.remove('playing'); } },1100); }
   function win(){ if(game.state!=='play') return; rec(); game.state='win'; clearKeys(); sfx.win(); releaseLock(); document.body.classList.remove('drag','crouch','playing');
-    const t=game.time, key='cafecito-best-'+current.key; let best=null, isBest=false; try{ best=parseFloat(localStorage.getItem(key))||null; }catch(e){}
+    const t=game.time, dia=(/(\d{4}-\d{2}-\d{2})/.exec(current.name||'')||[])[1], key='cafecito-best-'+current.key+((current.key==='daily'||current.key==='practica')&&dia?'-'+dia+(REINICIOS[dia]||''):''); let best=null, isBest=false; try{ best=parseFloat(localStorage.getItem(key))||null; }catch(e){}
     if(!best||t<best){ best=t; isBest=true; try{ localStorage.setItem(key,String(t)); }catch(e){} }
     $('wTime').textContent=fmt2(t); $('wSpot').textContent=String(game.spotted); $('wBest').textContent=fmt2(best)+(isBest?' ★':'');
     $('wRank').textContent=game.spotted===0&&game.maxS<0.3?'★★★ Fantasma de oficina':game.spotted===0?'★★ Ninja del café':'★ Sobreviviente con taza';
@@ -2849,7 +2850,9 @@ refreshMenu();
 if(engine) engine.load(ORIGINAL,'original',ORIGINAL.name);
 if(!EDITOR_ON) $('editBtn').remove();
 if(location.hash==='#editor'&&EDITOR_ON) openEditor('original'); else showScreen('menu');
-try{ if(hoyCLg()==='2026-12-02') $('dailyAviso').hidden=false; }catch(e){} // aviso solo por hoy: cambio de mapa y ranking reiniciado
+// avisos del daily: se muestran solo el día indicado
+const AVISOS={'2026-12-03':'📢 <b>Aviso (12:05 hrs):</b> agregamos nuevas mecánicas (minijuego al preparar el café y puertas de emergencia que se cierran) y reiniciamos el ranking de hoy. Disculpa las molestias.'};
+try{ const av=AVISOS[hoyCLg()]; if(av){ $('dailyAviso').innerHTML=av; $('dailyAviso').hidden=false; } }catch(e){}
 if(PAGE==='daily'){ document.body.classList.add('page-daily'); document.title='Daily · '+document.title; $('startBtn').disabled=true; $('startBtn').textContent='Jugar el daily'; }
 if(PAGE==='gestor'){ document.body.classList.add('page-gestor'); document.title='Gestor del daily · '+document.title.replace('[DEV] ','');
   if(!EDITOR_ON){ $('dailyHead').hidden=false; showScreen('menu'); $('menu').querySelector('.card').innerHTML='<h2 class="big">Gestor del daily</h2><p class="brief">El gestor funciona en el ambiente de pruebas: <a href="https://dev.operacion-cafecito.pages.dev/gestor" style="color:#ffcf3f">dev.operacion-cafecito.pages.dev/gestor</a></p>'; }
