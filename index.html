@@ -249,7 +249,7 @@ body.editing #editor{display:grid}
 }
 @media(max-width:600px){#meterBox{top:auto;bottom:70px}#timer{top:auto;bottom:16px}.stats{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-.authTabs{display:flex;gap:8px;margin-bottom:10px}#nameAsk label.f{margin-top:12px}#nameAsk .row{margin-top:18px}.ureset{margin:8px 0;padding:8px;border:1px solid #39424f;border-radius:10px}.ureset input{flex:1;min-width:0}
+.authTabs{display:flex;gap:8px;margin-bottom:10px}#nameAsk label.f{margin-top:12px}#nameAsk .row{margin-top:18px}
 #gHome{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#12151b}
 #gHome .gcard{background:#1b1f27;border:1px solid #2c333e;border-radius:18px;padding:28px;width:min(420px,92vw)}#gHome .gwide{width:min(820px,94vw);max-height:88vh;display:flex;flex-direction:column}
 #gHome .gbtns{display:grid;gap:12px;margin-top:14px}#gHome .gbtns button{font-size:18px;padding:16px}#gHome label.f{margin-top:12px}#gHome .row{margin-top:14px;align-items:center;gap:10px}
@@ -265,7 +265,7 @@ body.editing #editor{display:grid}
 #tPause{position:absolute;top:12px;right:max(60px,calc(env(safe-area-inset-right) + 50px));width:38px;height:38px;pointer-events:auto}
 #tFull{display:none;position:fixed;top:12px;right:max(14px,env(safe-area-inset-right));width:38px;height:38px;z-index:40}
 body.touch #tFull{display:grid}#tFull .fsOff,body.fs #tFull .fsOn{display:none}body.fs #tFull .fsOff{display:inline}#tFull span{display:contents}
-body.touch .keyhint,body.touch #ghostBadge,body.touch .kb-only,body.touch button kbd,body.touch #prompt kbd{display:none}
+body.touch #ghostBadge,body.touch .kb-only,body.touch button kbd,body.touch #prompt kbd{display:none}
 .touch-only{display:none}body.touch .touch-only{display:revert}body.touch ul.touch-only{display:block}
 body.touch #hud .panel{padding:5px 10px;border-radius:10px}
 body.touch #obj{top:8px;left:8px;width:min(220px,40vw)}body.touch #obj h2{font-size:11px;margin-bottom:2px}body.touch #obj li{font-size:12px;gap:6px}body.touch #obj li::before{width:8px;height:8px}
@@ -896,7 +896,6 @@ async function flushRemote(){
   catch(e){ onState&&onState(e&&e.code==='quota_exceeded'?'Sin espacio en línea; quedó en este navegador':'Quedó guardado solo en este navegador'); }
   writing=false; if(pendingW) flushRemote();
 }
-function removeDoc(id){ Store.docs.delete(id); saveLocal(); if(Store.db){ Store.db.collection('maps').doc(id).delete().catch(()=>{}); } emitStore(); }
 function sortedDocs(){ return [...Store.docs.entries()].sort((a,b)=>String(b[1].updated).localeCompare(String(a[1].updated))); }
 async function connectDb(){
   try{
@@ -958,7 +957,7 @@ function createEngine(){
   const M=c=>{ if(!matCache.has(c)) matCache.set(c,new THREE.MeshToonMaterial({color:c,gradientMap:grad})); return matCache.get(c); };
   const MB=c=>{ if(!basicCache.has(c)) basicCache.set(c,new THREE.MeshBasicMaterial({color:c})); return basicCache.get(c); };
   const own=m=>{ m.userData.own=true; return m; };
-  const BOX=new THREE.BoxGeometry(1,1,1), CYL=new THREE.CylinderGeometry(0.5,0.5,1,12), CONE=new THREE.ConeGeometry(0.5,1,10,1,true), SPHERE=new THREE.SphereGeometry(1,20,14), shared=new Set([BOX,CYL,CONE,SPHERE]);
+  const BOX=new THREE.BoxGeometry(1,1,1), CYL=new THREE.CylinderGeometry(0.5,0.5,1,12), shared=new Set([BOX,CYL]);
   let FLAME_TX=null; function flameTex(){ if(FLAME_TX) return FLAME_TX; const c=document.createElement('canvas'); c.width=64; c.height=128; const q=c.getContext('2d');
     const g=q.createRadialGradient(32,92,2,32,80,44); g.addColorStop(0,'rgba(255,255,230,1)'); g.addColorStop(0.35,'rgba(255,200,80,.95)'); g.addColorStop(0.7,'rgba(255,100,20,.55)'); g.addColorStop(1,'rgba(255,60,0,0)');
     q.fillStyle=g; q.beginPath(); q.moveTo(32,4); q.bezierCurveTo(52,40,62,70,58,96); q.bezierCurveTo(54,120,10,120,6,96); q.bezierCurveTo(2,70,12,40,32,4); q.fill(); FLAME_TX=new THREE.CanvasTexture(c); return FLAME_TX; }
@@ -1334,7 +1333,7 @@ function createEngine(){
     const m=new THREE.Mesh(geo,own(new THREE.MeshBasicMaterial({color:0xffd54a,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide}))); m.frustumCulled=false; m.renderOrder=2; root.add(m); return m; }
 
   /* estado */
-  let LV=null, solids=[], tall=[], low=[], bosses=[], workers=[], inter=[], OBJP=null, STEPS=[], found=-1, working=0, checked=new Set(), levelKey=null, levelJSON='';
+  let LV=null, solids=[], tall=[], low=[], bosses=[], workers=[], inter=[], OBJP=null, STEPS=[], found=-1, working=0, checked=new Set(), levelJSON='';
   let current={key:'original',name:ORIGINAL.name,fromEditor:false,onExit:null};
   const REINICIOS={'2026-12-03':'-r1'}; // días en que se reinició el ranking: la mejor marca guardada en el navegador vuelve a cero
   const P={x:0,z:0,yaw:0,pitch:0,eye:STAND_EYE,crouch:false,running:false,moving:false,noisy:false,capsule:false,coffee:false,brew:0,brewing:false,bob:0,warned:false};
@@ -1413,7 +1412,7 @@ function createEngine(){
       d.innerHTML='<svg viewBox="0 0 30 30" width="30" height="30"><path d="M4 22 15 8l11 14" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'; hud.ind.appendChild(d); return d; });
     if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ for(const s of signs){ s.draw(); s.t.needsUpdate=true; } }).catch(()=>{});
   }
-  function load(map,key,name){ const js=JSON.stringify(map); if(js!==levelJSON){ buildLevel(map); levelJSON=js; } levelKey=key; current.key=key; current.name=name||map.name||''; resetLevel(); }
+  function load(map,key,name){ const js=JSON.stringify(map); if(js!==levelJSON){ buildLevel(map); levelJSON=js; } current.key=key; current.name=name||map.name||''; resetLevel(); }
 
   /* vista en primera persona */
   const vmScene=new THREE.Scene(), vmCam=new THREE.PerspectiveCamera(55,1,0.01,10);
@@ -2067,7 +2066,6 @@ function aSetMode(m){ aMode=m; const nw=m==='new', tp=m==='temp';
   $('aNameRow').hidden=tp; $('aPass2Row').hidden=!(nw||tp); $('aPassLbl').textContent=tp?'Contraseña nueva':'Contraseña';
   $('aPass').autocomplete=nw||tp?'new-password':'current-password'; $('nOk').textContent=tp?'Guardar contraseña':nw?'Crear usuario':'Entrar'; $('nMsg').textContent=''; $('aSkipRow').hidden=!aSkipOk||tp; }
 function askAuth(next,mode,skip){ nameNext=next||null; aSkipOk=!!skip; $('nName').value=myName||lastTyped; $('aPass').value=''; $('aPass2').value=''; aSetMode(mode||'in'); showScreen('nameAsk'); setTimeout(()=>($('nName').value&&mode!=='new'?$('aPass'):$('nName')).focus(),50); }
-function askName(next){ askAuth(next,'in',true); }
 $('aTabIn').addEventListener('click',()=>aSetMode('in')); $('aTabNew').addEventListener('click',()=>aSetMode('new'));
 $('nOk').addEventListener('click',async()=>{ const n=$('nName').value.trim(), p1=$('aPass').value, p2=$('aPass2').value, msg=t=>$('nMsg').textContent=t;
   if(aMode!=='temp'&&!n){ msg('Escribe tu nombre de usuario.'); $('nName').focus(); return; }
@@ -2242,7 +2240,7 @@ const E={map:null,id:'original',meta:null,tool:'sel',sel:null,boss:0,view:{s:20,
 const ecan=$('ecan'), ectx=ecan.getContext('2d');
 let cw=0, ch=0;
 
-(function buildTools(){ const box=$('tools'); let g='', head=null;
+(function buildTools(){ const box=$('tools'); let g='';
   // buscador: filtra las herramientas por nombre (sin importar tildes ni mayúsculas)
   const norm=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const q=document.createElement('input'); q.type='search'; q.id='toolSearch'; q.placeholder='Buscar objeto…'; q.setAttribute('aria-label','Buscar objeto'); q.autocomplete='off'; box.appendChild(q);
