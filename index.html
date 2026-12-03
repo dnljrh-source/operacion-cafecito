@@ -659,7 +659,7 @@ function sanitizeMap(m){
   for(const it of (Array.isArray(m.items)?m.items:[]).slice(0,900)){
     if(!it||typeof it!=='object'||!Object.prototype.hasOwnProperty.call(TYPES,it.t)) continue;
     const T=TYPES[it.t];
-    if(T.kind==='point'){ const o={t:it.t,x:X(it.x),z:Z(it.z),r:normR(it.r)}; if(it.t==='letrero') o.text=String(it.text||'LETRERO').slice(0,22); if(it.t==='puerta'&&it.text) o.text=String(it.text).slice(0,12); if(it.t==='salida'){ const tt=Number(it.tiempo); if(isFinite(tt)&&tt>0) o.tiempo=Math.round(Math.min(30,Math.max(0.5,tt))*10)/10; const tc=Number(it.cierra); if(isFinite(tc)&&tc>0) o.cierra=Math.round(Math.min(120,Math.max(1,tc))*10)/10; } if((it.t==='puerta_real'||it.t==='salida')&&it.abierta===true) o.abierta=true;
+    if(T.kind==='point'){ const o={t:it.t,x:X(it.x),z:Z(it.z),r:normR(it.r)}; if(it.t==='letrero') o.text=String(it.text||'LETRERO').slice(0,22); if(it.t==='puerta'&&it.text) o.text=String(it.text).slice(0,12); if(it.t==='salida'){ const tt=Number(it.tiempo); if(isFinite(tt)&&tt>0) o.tiempo=Math.round(Math.min(30,Math.max(0.5,tt))*10)/10; const tc=Number(it.cierra); if(isFinite(tc)&&tc>0) o.cierra=Math.round(Math.min(120,Math.max(1,tc))*10)/10; if(it.jefeCierra===true) o.jefeCierra=true; } if((it.t==='puerta_real'||it.t==='salida')&&it.abierta===true) o.abierta=true;
     if(it.t==='aseo'){ if(['rubio','moreno','negro'].includes(it.tono)) o.tono=it.tono; if(['bun','long','cola'].includes(it.pelo)) o.pelo=it.pelo; }
     if(it.t==='npc'){ o.anim=['espera','conversa','baila'].includes(it.anim)?it.anim:'espera'; if(['h','m'].includes(it.sexo)) o.sexo=it.sexo; if(['rubio','moreno','negro'].includes(it.tono)) o.tono=it.tono; if(['top','bald','jopo','bun','long','cola'].includes(it.pelo)) o.pelo=it.pelo; } out.items.push(o); continue; }
     const o={t:it.t,x0:X(it.x0),z0:Z(it.z0),x1:X(it.x1),z1:Z(it.z1)};
@@ -759,7 +759,7 @@ function layout(map){
     // objetos puntuales
     const [w,d]=fpOf(T.w,T.d,it.r), yaw=dirToYaw(it.r);
     if(it.t==='puerta_real'||it.t==='salida'){ const [lw,ld]=fpOf(it.t==='salida'?1.2:0.92,0.07,it.r); S(it.x,it.z,lw,ld,2.2,it.t==='salida'?'exit':'door'); solids[solids.length-1].door=true;
-      props.push({k:it.t,x:it.x,z:it.z,yaw,r:it.r,sid:solids.length-1,tiempo:it.tiempo,cierra:it.cierra,abierta:!!it.abierta}); return; }
+      props.push({k:it.t,x:it.x,z:it.z,yaw,r:it.r,sid:solids.length-1,tiempo:it.tiempo,cierra:it.cierra,jefeCierra:it.jefeCierra===true,abierta:!!it.abierta}); return; }
     if(it.t==='pelota'){ props.push({k:'pelota',x:it.x,z:it.z}); return; } // sin sólido: rueda y rebota con física
     if(it.t==='aseo'){ props.push({k:'npc',rol:'aseo',x:it.x,z:it.z,yaw,anim:'barre',seed:idx,sexo:'m',tono:it.tono,pelo:it.pelo}); return; }
     if(it.t==='npc'){ props.push({k:'npc',x:it.x,z:it.z,yaw,anim:it.anim||'espera',seed:idx,sexo:it.sexo,tono:it.tono,pelo:it.pelo}); return; }
@@ -1192,7 +1192,7 @@ function createEngine(){
         if(!ex){ // vidrio fijo sobre la puerta hasta el cielo
           const gm=new THREE.Mesh(BOX,own(new THREE.MeshBasicMaterial({color:0xbfe6ff,transparent:true,opacity:0.22,depthWrite:false}))); gm.scale.set(DW+0.12,0.92,0.03); gm.position.set(0,2.74,0); gm.renderOrder=3; g.add(gm);
           for(const sd of [-1,1]) box(FR,0.06,0.96,0.12,sd*(DW/2+0.03),2.72,0,g,true); box(FR,DW+0.12,0.05,0.12,0,3.175,0,g,true); }
-        doors.push({piv,ex,sid:p.sid,x:p.x,z:p.z,yaw:p.yaw,ang:0,target:0,open:false,hold:0,tiempo:p.tiempo>0?p.tiempo:2,cierra:p.cierra>0?p.cierra:0,openT:0,abierta:!!p.abierta}); break; }
+        doors.push({piv,ex,sid:p.sid,x:p.x,z:p.z,yaw:p.yaw,ang:0,target:0,open:false,hold:0,tiempo:p.tiempo>0?p.tiempo:2,cierra:p.cierra>0?p.cierra:0,jefeCierra:!!p.jefeCierra,openT:0,abierta:!!p.abierta}); break; }
       case 'puerta_vidrio': { const len=p.len, g=group(p.x,p.z,p.yaw), FR=0x5c6570, two=len>=1.5, lw=two?len/2:len;
         const glass=()=>own(new THREE.MeshBasicMaterial({color:0xbfe6ff,transparent:true,opacity:0.24,depthWrite:false}));
         for(const sd of [-1,1]) box(FR,0.06,3.2,0.12,sd*(len/2+0.03),1.6,0,g); box(FR,len+0.12,0.06,0.12,0,2.25,0,g,true); box(FR,len+0.12,0.05,0.12,0,3.175,0,g,true);
@@ -1469,7 +1469,7 @@ function createEngine(){
     const st=LV.start;
     Object.assign(P,{x:st.x,z:st.z,yaw:-st.r*D2R,pitch:-0.12,eye:STAND_EYE,crouch:false,running:false,moving:false,noisy:false,capsule:false,coffee:false,brew:0,brewing:false,bob:0,warned:false});
     const nm=LV.obj.machines.length; working=(current.cafetera!=null&&current.cafetera>=0&&current.cafetera<nm)?current.cafetera:nm>1?Math.floor(Math.random()*nm):0; // daily: la cafetera programada desde el primer momento found=nm>1?-1:0; checked=new Set();
-    for(const b of bosses){ b.stunT=0; unstun(b); const w=b.path[0]; Object.assign(b,{x:w.x,z:w.z,i:0,dir:1,state:'walk',t:0,ph:0,susp:0,lost:9,seeing:false,cd:0,yaw:w.yaw,route:null,goal:null,needReturn:false,hurry:1}); }
+    for(const b of bosses){ b.stunT=0; unstun(b); const w=b.path[0]; Object.assign(b,{x:w.x,z:w.z,i:0,dir:1,state:'walk',t:0,ph:0,susp:0,lost:9,seeing:false,cd:0,yaw:w.yaw,route:null,goal:null,alarmDoor:null,door:null,needReturn:false,hurry:1}); }
     heldBall=null; P.px=P.x; P.pz=P.z; for(const b of balls) Object.assign(b,{x:b.x0,y:b.R,z:b.z0,vx:0,vy:0,vz:0,held:false,cd:0});
     scReset(); for(const d of doors){ const ab=!!d.abierta; d.open=ab; d.openT=0; d.ang=d.target=ab?1.5:0; d.hold=ab&&d.ex?1:0; if(d.piv) d.piv.rotation.y=d.ang; if(d.pivs) for(const q of d.pivs) q.p.rotation.y=d.ang*q.s; if(d.solid){ d.solid.off=ab; d.solid.blocks=!ab&&!d.glass; } } alarm=null; // estado inicial de cada puerta (abierta o cerrada, según el mapa)
     Object.assign(game,{time:0,catcher:null,overlay:false,spotted:0,maxS:0,seen:false});
@@ -1583,9 +1583,10 @@ function createEngine(){
     sfx.door();
   }
   // puertas de emergencia que se cierran solas: esperan a que nadie esté en el marco; cerrada, hay que volver a mantener E
+  // ¿hay alguien parado en el marco? (la puerta abierta no cuenta como sólido: se mide su marco a mano)
+  function marcoOcupado(d){ const so=d.solid, en=(x,z,r)=>so&&Math.hypot(x-clamp(x,so.x0,so.x1),z-clamp(z,so.z0,so.z1))<r; return en(P.x,P.z,0.45)||bosses.some(b=>en(b.x,b.z,0.55)); }
   function updateExits(dt){ for(const d of doors){ if(!d.ex||!(d.cierra>0)||!d.open) continue; d.openT+=dt; if(d.openT<d.cierra) continue;
-      const so=d.solid, enMarco=(x,z,r)=>so&&Math.hypot(x-clamp(x,so.x0,so.x1),z-clamp(z,so.z0,so.z1))<r; // la puerta abierta no cuenta como sólido: se mide su marco a mano
-      if(enMarco(P.x,P.z,0.45)||bosses.some(b=>enMarco(b.x,b.z,0.55))) continue;
+      if(marcoOcupado(d)) continue;
       setDoor(d,false,P.x,P.z); d.hold=0; d.openT=0; if(Math.hypot(P.x-d.x,P.z-d.z)<12) toast('Se cerró la puerta de emergencia',1.6); } }
   function openExit(d){
     setDoor(d,true,P.x,P.z); d.hold=1; d.openT=0;
@@ -1594,7 +1595,7 @@ function createEngine(){
     let best=null, bl=1e9, bp=null;
     for(const b of bosses){ const path=navPath(b.x,b.z,gx,gz); let len=0, px=b.x, pz=b.z; if(path){ for(const q of path){ len+=Math.hypot(q.x-px,q.z-pz); px=q.x; pz=q.z; } } else len=1e6+Math.hypot(gx-b.x,gz-b.z);
       if(len<bl){ bl=len; best=b; bp=path; } }
-    if(best){ best.route=bp&&bp.length?bp:[{x:gx,z:gz}]; best.goal='alarm'; best.hurry=1.4; best.needReturn=false; if(best.state!=='alert') best.state='walk'; toast('¡Sonó la alarma! '+best.name+' va a revisar la puerta de emergencia',3.2); }
+    if(best){ best.route=bp&&bp.length?bp:[{x:gx,z:gz}]; best.goal='alarm'; best.alarmDoor=d; best.hurry=1.4; best.needReturn=false; if(best.state!=='alert') best.state='walk'; toast('¡Sonó la alarma! '+best.name+' va a revisar la puerta de emergencia',3.2); }
     else toast('¡Sonó la alarma!',2.5);
   }
   // caminos para los jefes: grilla de 0,25 m sobre el plano, A* y luego se recorta en líneas rectas
@@ -1681,11 +1682,18 @@ function createEngine(){
     let target=b.yaw, moving=false;
     if(b.state==='alert'){ target=Math.atan2(b.lx-b.x,b.lz-b.z); if(!b.seeing&&b.lost>1){ b.state='search'; b.t=3; } }
     else if(b.state==='search'){ b.t-=dt; target=Math.atan2(b.lx-b.x,b.lz-b.z)+Math.sin(b.t*2.2)*0.5; if(b.t<=0) b.state='walk'; }
+    else if(b.state==='cierra'){ // mira la puerta, la cierra en cuanto el marco está libre (espera hasta 6 s) y vuelve a su recorrido
+      const d=b.door; target=Math.atan2(d.x-b.x,d.z-b.z); b.t-=dt;
+      if(b.t<=0){ if(!d.open){ b.door=null; b.state='walk'; }
+        else if(!marcoOcupado(d)){ setDoor(d,false,b.x,b.z); d.hold=0; d.openT=0; b.door=null; b.state='search'; b.t=1; b.lx=d.x; b.lz=d.z;
+          if(Math.hypot(P.x-d.x,P.z-d.z)<14) toast(b.name+' cerró la puerta de emergencia',2); }
+        else { b.wait+=dt; if(b.wait>6){ b.door=null; b.state='search'; b.t=2; } } } }
     else if(b.state==='wait'){ const w=b.path[b.i]; b.t-=dt; b.wph+=dt; target=b.base+Math.sin(b.wph*1.1)*(w.sweep||0); if(b.t<=0) nextWP(b); }
     else if(b.needReturn||(b.route&&b.route.length)){
       if(!(b.route&&b.route.length)){ const w=b.path[b.i]; const r=navPath(b.x,b.z,w.x,w.z); b.route=r&&r.length?r:[{x:w.x,z:w.z}]; b.needReturn=false; }
       const w=b.route[0], dx=w.x-b.x, dz=w.z-b.z, d=Math.hypot(dx,dz);
-      if(d<0.06){ b.route.shift(); if(!b.route.length&&b.goal==='alarm'){ b.goal=null; b.hurry=1; b.state='search'; b.t=4.5; b.lx=alarm?alarm.x:b.x; b.lz=alarm?alarm.z:b.z; b.needReturn=true; } }
+      if(d<0.06){ b.route.shift(); if(!b.route.length&&b.goal==='alarm'){ const ad=b.alarmDoor; b.alarmDoor=null; b.goal=null; b.hurry=1; b.lx=alarm?alarm.x:b.x; b.lz=alarm?alarm.z:b.z; b.needReturn=true;
+        if(ad&&ad.jefeCierra&&ad.open){ b.state='cierra'; b.door=ad; b.t=0.6; b.wait=0; b.lx=ad.x; b.lz=ad.z; } else { b.state='search'; b.t=4.5; } } }
       else { const st=Math.min(d,b.speed*(b.hurry||1)*dt); b.x+=dx/d*st; b.z+=dz/d*st; target=Math.atan2(dx,dz); moving=true; } }
     else { const w=b.path[b.i], dx=w.x-b.x, dz=w.z-b.z, d=Math.hypot(dx,dz);
       if(d<0.05){ b.x=w.x; b.z=w.z; const wt=w.w>0?w.w:(b.path.length<2?3:0); if(wt>0){ b.state='wait'; b.t=wt; b.wph=0; b.base=w.yaw; } else nextWP(b); }
@@ -2620,7 +2628,10 @@ function buildPanel(){
       sec.append(el('label',{class:'f'},['Segundos para abrirla (mantener E)',inp]));
       const ic=el('input',{type:'number',min:'0',max:'120',step:'0.5',value:String(o.cierra||0)});
       ic.addEventListener('change',()=>{ let v=Math.round(Math.min(120,Math.max(0,Number(ic.value)||0))*10)/10; if(v>0&&v<1) v=1; ic.value=v; snapshot(); if(v>0) o.cierra=v; else delete o.cierra; changed(); });
-      sec.append(el('label',{class:'f'},['Se cierra sola tras (segundos, 0 = nunca)',ic])); }
+      sec.append(el('label',{class:'f'},['Se cierra sola tras (segundos, 0 = nunca)',ic]));
+      const jc=el('input',{type:'checkbox'}); jc.checked=o.jefeCierra===true;
+      jc.addEventListener('change',()=>{ snapshot(); if(jc.checked) o.jefeCierra=true; else delete o.jefeCierra; changed(); });
+      sec.append(el('label',{class:'chk',style:'margin:6px 0'},[jc,' El jefe que revisa la alarma la cierra y vuelve a su recorrido'])); }
     if(o.t==='puerta_real'||o.t==='salida'||o.t==='puerta_vidrio'){ const cb=el('input',{type:'checkbox'}); cb.checked=!!o.abierta;
       cb.addEventListener('change',()=>{ snapshot(); if(cb.checked) o.abierta=true; else delete o.abierta; changed(); });
       sec.append(el('label',{class:'chk',style:'margin:6px 0'},[cb,o.t==='salida'?' Empieza abierta (sin alarma)':' Empieza abierta'])); }
