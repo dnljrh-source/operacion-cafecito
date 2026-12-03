@@ -1990,7 +1990,7 @@ async function cloudLoad(){
 }
 /* versión del juego: en cada actualización de prod se sube CLIENTE_REV y el número de /version.txt.
    Si la página abierta es más antigua, se recarga sola apenas el jugador está en el menú (en medio de una partida avisa y espera). */
-const CLIENTE_REV=3;
+const CLIENTE_REV=4;
 let versionNueva=false;
 function versionAplicar(){ if(!versionNueva) return; const b=document.body.classList, enMenu=$('menu').classList.contains('show')&&!b.contains('playing')&&!b.contains('editing');
   if(enMenu){ location.reload(); return; }
