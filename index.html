@@ -1357,7 +1357,7 @@ function createEngine(){
     const grupos=new Map();
     (function walk(o){ if(dyn.has(o)) return; for(const c of o.children) walk(c);
       if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||Array.isArray(o.material)||!o.visible||o.renderOrder) return;
-      const mt=o.material, g=o.geometry; if(!mt||mt.transparent||!g||!g.isBufferGeometry||(g.groups&&g.groups.length>1)) return;
+      const mt=o.material, g=o.geometry; if(!mt||mt.transparent||!g||!g.isBufferGeometry) return; // con un solo material, los grupos de caras (cajas, cilindros) no importan
       const sig=Object.keys(g.attributes).sort().join(','); if(sig!=='normal,position,uv'&&sig!=='normal,position') return;
       if(g.attributes.position.isInterleavedBufferAttribute||g.attributes.normal.isInterleavedBufferAttribute) return;
       const k=mt.uuid+'|'+o.castShadow+'|'+o.receiveShadow+'|'+sig;
