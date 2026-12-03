@@ -490,7 +490,11 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
       <h4 style="margin:12px 0 6px">Café</h4>
       <label class="f">Segundos para preparar el café<input id="eCafeT" type="number" min="1" max="15" step="0.5"></label>
       <label class="chk" style="margin:6px 0"><input id="eCafeP" type="checkbox"> Minijuego al preparar (pulsos)</label>
-      <label class="f">Segundos que recorta cada acierto (máx. 3 por café)<input id="eCafeB" type="number" min="0.05" max="1" step="0.05"></label>
+      <label class="f">Segundos que recorta cada acierto<input id="eCafeB" type="number" min="0.05" max="1" step="0.05"></label>
+      <div class="two"><label class="f">Máx. aciertos por café<input id="eCafeM" type="number" min="1" max="6" step="1"></label><label class="f">Ancho de la zona (%)<input id="eCafeZ" type="number" min="4" max="40" step="1"></label></div>
+      <div class="two"><label class="f">Vuelta de la aguja (s)<input id="eCafeG" type="number" min="0.4" max="3" step="0.05"></label><label class="f">Pausa entre pulsos (s)<input id="eCafeS" type="number" min="0" max="3" step="0.05"></label></div>
+      <label class="f">Primer pulso a los (s)<input id="eCafeI" type="number" min="0" max="5" step="0.05"></label>
+      <p id="eCafeInfo" style="margin-top:4px"></p>
       <p style="margin-top:4px">Si el jugador falla un pulso, el café vuelve a cero y tiene que apretar E de nuevo. Si no hace nada, tarda lo normal.</p>
       <div class="legend">
         <span><i style="background:#c9a77a"></i>Bajo: escritorios y mesas. No tapan.</span>
@@ -653,6 +657,10 @@ function lineSnap(a,b,tol){ const dx=b.x-a.x, dz=b.z-a.z; if(!dx&&!dz) return {x
   if(ang<t||ang>180-t) return {x:b.x,z:a.z}; if(Math.abs(ang-90)<t) return {x:a.x,z:b.z}; return {x:b.x,z:b.z}; }
 const isDiag=it=>Math.abs(it.x1-it.x0)>1e-6&&Math.abs(it.z1-it.z0)>1e-6;
 function segDist(px,pz,ax,az,bx,bz){ const dx=bx-ax, dz=bz-az, L2=dx*dx+dz*dz; let t=L2?((px-ax)*dx+(pz-az)*dz)/L2:0; t=clamp(t,0,1); const cx=ax+dx*t, cz=az+dz*t; return {d:Math.hypot(px-cx,pz-cz),cx,cz}; }
+const CAFE_DEF={tiempo:4,pulsos:false,bono:0.2,giro:1.1,pausa:0.5,primero:0.6,max:3,zona:13};
+const CAFE_RANGO={tiempo:[1,15,0.1],bono:[0.05,1,0.01],giro:[0.4,3,0.05],pausa:[0,3,0.05],primero:[0,5,0.05],max:[1,6,1],zona:[4,40,1]};
+function cafeLimpio(c){ c=c||{}; const o={pulsos:c.pulsos===true}; for(const [k,[a,b,st]] of Object.entries(CAFE_RANGO)){ o[k]=Math.round(num(c[k],CAFE_DEF[k],a,b)/st)*st; o[k]=Math.round(o[k]*100)/100; } return o; }
+function cafeEsDef(o){ return Object.keys(CAFE_DEF).every(k=>o[k]===CAFE_DEF[k]); }
 function sanitizeMap(m){
   if(!m||typeof m!=='object') throw new Error('no es un mapa');
   const W=Math.round(num(m.size&&m.size.w,32,16,60)), D=Math.round(num(m.size&&m.size.d,22,12,60)), hx=W/2+2, hz=D/2+2;
@@ -664,8 +672,7 @@ function sanitizeMap(m){
     obj:{capsule:('capsule' in ob)?(ob.capsule?pt(ob.capsule,ORIGINAL.obj.capsule):null):pt(null,ORIGINAL.obj.capsule),
       machines:(Array.isArray(ob.machines)?ob.machines:(ob.machine?[ob.machine]:[])).slice(0,6).map(q=>pt(q,ORIGINAL.obj.machines[0])),desk:pt(ob.desk,ORIGINAL.obj.desk)},items:[],bosses:[]};
   if(!out.obj.machines.length) out.obj.machines=[pt(null,ORIGINAL.obj.machines[0])];
-  { const c=ob.cafe||{}, ti=Math.round(num(c.tiempo,4,1,15)*10)/10, bo=Math.round(num(c.bono,0.2,0.05,1)*100)/100, pu=c.pulsos===true;
-    if(ti!==4||pu||bo!==0.2) out.obj.cafe={tiempo:ti,pulsos:pu,bono:bo}; }
+  { const c=cafeLimpio(ob.cafe); if(!cafeEsDef(c)) out.obj.cafe=c; }
   out.obj.desk={x:out.start.x,z:out.start.z,r:out.start.r};
   for(const it of (Array.isArray(m.items)?m.items:[]).slice(0,900)){
     if(!it||typeof it!=='object'||!Object.prototype.hasOwnProperty.call(TYPES,it.t)) continue;
@@ -926,7 +933,7 @@ if(!window.THREE){ $('err').textContent='No se pudo cargar el motor 3D. El edito
 function createEngine(){
   let renderer;
   try{ renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true}); }catch(e){ $('err').textContent='Tu navegador no tiene WebGL activado: el juego no puede dibujarse, pero el editor sí funciona.'; $('err').hidden=false; return null; }
-  const STAND_EYE=1.6, CROUCH_EYE=0.92, CAFE={tiempo:4,pulsos:false,bono:0.2}, SPEED={walk:3.1,run:5.3,crouch:1.7}, SENS=0.0022;
+  const STAND_EYE=1.6, CROUCH_EYE=0.92, CAFE=Object.assign({},CAFE_DEF), SPEED={walk:3.1,run:5.3,crouch:1.7}, SENS=0.0022;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.autoClear=false;
   const scene=new THREE.Scene(); scene.background=new THREE.Color(0xdfe5ea); scene.fog=new THREE.Fog(0xdfe5ea,20,46);
@@ -1334,7 +1341,7 @@ function createEngine(){
     root=null; }
   function buildLevel(map){
     clearLevel(); root=new THREE.Group(); scene.add(root); signs.length=0; workers=[]; machineLeds=[]; doors=[]; alarm=null; navG=null; fires=[]; npcs=[]; balls=[]; heldBall=null; seed=11;
-    LV=layout(map); { const c=(map.obj&&map.obj.cafe)||{}; CAFE.tiempo=c.tiempo>0?c.tiempo:4; CAFE.pulsos=c.pulsos===true; CAFE.bono=c.bono>0?c.bono:0.2; } solids=LV.solids; tall=solids.filter(s=>s.blocks&&s.h>=1.8); low=solids.filter(s=>s.blocks&&s.h>=1.1);
+    LV=layout(map); Object.assign(CAFE,cafeLimpio(map.obj&&map.obj.cafe)); solids=LV.solids; tall=solids.filter(s=>s.blocks&&s.h>=1.8); low=solids.filter(s=>s.blocks&&s.h>=1.1);
     const W=LV.size.w, D=LV.size.d, hx=W/2, hz=D/2, big=Math.max(W,D);
     loft=LV.estilo==='loft'; WALL=loft?0xf0efeb:0xebe5d9; CORE=loft?0x76797c:WALL;
     scene.background.setHex(loft?0xd9dde0:0xdfe5ea); scene.fog.color.setHex(loft?0xd9dde0:0xdfe5ea);
@@ -1510,7 +1517,7 @@ function createEngine(){
     $('wRank').textContent=game.spotted===0&&game.maxS<0.3?'★★★ Fantasma de oficina':game.spotted===0?'★★ Ninja del café':'★ Sobreviviente con taza';
     game.overlay=true; showScreen('win');
     try{ const o=LV.obj, sp=LV.start, hy=(a,b)=>Math.max(0,Math.hypot(a.x-b.x,a.z-b.z)-1.9);
-      const lb=Math.min(...o.machines.map(m=>((o.capsule?hy(sp,o.capsule)+hy(o.capsule,m):hy(sp,m))/SPEED.run)+CAFE.tiempo-(CAFE.pulsos?SC_MAX*CAFE.bono:0)+hy(m,LV.start)/SPEED.walk));
+      const lb=Math.min(...o.machines.map(m=>((o.capsule?hy(sp,o.capsule)+hy(o.capsule,m):hy(sp,m))/SPEED.run)+CAFE.tiempo-(CAFE.pulsos?CAFE.max*CAFE.bono:0)+hy(m,LV.start)/SPEED.walk));
       document.dispatchEvent(new CustomEvent('cafe-win',{detail:{m:current.name||'Mapa',t,s:game.spotted,st:game.spotted===0&&game.maxS<0.3?3:game.spotted===0?2:1,lb,fromEditor:current.fromEditor,ghost:ghostUsed,seq:run.seq,ruta:run.ruta.slice(),map:LV}})); }catch(e){ console.error(e); } }
   $('retryBtn').addEventListener('click',restart); $('againBtn').addEventListener('click',restart); $('restartBtn').addEventListener('click',restart); $('resumeBtn').addEventListener('click',resume);
   let currentTarget=null;
@@ -1562,9 +1569,9 @@ function createEngine(){
     scUpdate(dt);
   }
   /* pulsos al preparar el café (estilo Dead by Daylight): una aguja gira y, si haces clic o Espacio cuando pasa por la zona blanca, el café queda antes.
-     Ritmo fijo: el pulso n aparece siempre al segundo SC_PRIMERO + n × SC_PERIODO de preparación, aciertes, falles el momento o no hagas nada.
-     Fallar el clic reinicia el café (hay que volver a apretar E); no hacer nada no castiga. Máximo SC_MAX aciertos por café. */
-  const SC={on:false,t:0,zone:0,ok:0,k:0,reloj:0,hecho:false,flash:0,flashOk:false,seen:false}, SC_SPIN=1.1, SC_PAUSA=0.5, SC_PERIODO=SC_SPIN+SC_PAUSA, SC_PRIMERO=0.6, SC_ZW=0.13, SC_MAX=3;
+     Ritmo fijo: el pulso n aparece siempre al segundo primero + n × (giro + pausa) de preparación (valores del mapa, obj.cafe), aciertes, falles el momento o no hagas nada.
+     Fallar el clic reinicia el café (hay que volver a apretar E); no hacer nada no castiga. Máximo de aciertos por café: CAFE.max. */
+  const SC={on:false,t:0,zone:0,ok:0,k:0,reloj:0,hecho:false,flash:0,flashOk:false,seen:false};
   const scBox=document.createElement('div'); scBox.id='sc'; scBox.hidden=true;
   scBox.innerHTML='<svg viewBox="-50 -50 100 100"><circle r="38" class="trk"/><path class="zone"/><line x1="0" y1="0" x2="0" y2="-44"/></svg><small>Clic o Espacio</small>';
   document.body.appendChild(scBox); const scZone=scBox.querySelector('.zone'), scNeedle=scBox.querySelector('line');
@@ -1577,17 +1584,17 @@ function createEngine(){
   function reanim(el,cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
   function scUpdate(dt){
     if(CAFE.pulsos&&P.brewing&&!P.coffee&&game.state==='play'){
-      SC.reloj+=dt; const ini=SC_PRIMERO+SC.k*SC_PERIODO;
-      if(SC.reloj>=ini+SC_SPIN){ SC.on=false; SC.hecho=false; SC.k++; }           // terminó la ventana del pulso: el siguiente sale a la hora fija
-      else if(SC.reloj>=ini){ if(!SC.on&&!SC.hecho&&SC.ok<SC_MAX){ SC.on=true; SC.zone=0.35+Math.random()*0.45; tone(760,0.05,'sine',0.05);
+      SC.reloj+=dt; const ini=CAFE.primero+SC.k*(CAFE.giro+CAFE.pausa);
+      if(SC.reloj>=ini+CAFE.giro){ SC.on=false; SC.hecho=false; SC.k++; }           // terminó la ventana del pulso: el siguiente sale a la hora fija
+      else if(SC.reloj>=ini){ if(!SC.on&&!SC.hecho&&SC.ok<CAFE.max){ SC.on=true; SC.zone=0.3+Math.random()*Math.max(0,0.65-CAFE.zona/100); tone(760,0.05,'sine',0.05);
           if(!SC.seen){ SC.seen=true; toast('Clic o Espacio cuando la aguja pase por la zona blanca: el café sale '+fmtS(CAFE.bono)+' antes. Si fallas, se reinicia',3.2); } }
-        if(SC.on) SC.t=(SC.reloj-ini)/SC_SPIN; } }
+        if(SC.on) SC.t=(SC.reloj-ini)/CAFE.giro; } }
     SC.flash=Math.max(0,SC.flash-dt);
     scBox.hidden=!((SC.on&&P.brewing)||SC.flash>0); if(scBox.hidden) return;
-    scZone.setAttribute('d',`M ${scPt(SC.zone)} A 38 38 0 0 1 ${scPt(SC.zone+SC_ZW)}`);
+    scZone.setAttribute('d',`M ${scPt(SC.zone)} A 38 38 0 ${CAFE.zona>50?1:0} 1 ${scPt(SC.zone+CAFE.zona/100)}`);
     scNeedle.setAttribute('transform',`rotate(${(SC.t*360).toFixed(1)})`);
     scBox.classList.toggle('ok',SC.flash>0&&SC.flashOk); scBox.classList.toggle('bad',SC.flash>0&&!SC.flashOk); }
-  function scTry(){ if(!SC.on||!P.brewing||game.state!=='play') return false; const hit=SC.t>=SC.zone&&SC.t<=SC.zone+SC_ZW; SC.on=false; SC.hecho=true; SC.flash=0.35; SC.flashOk=hit;
+  function scTry(){ if(!SC.on||!P.brewing||game.state!=='play') return false; const hit=SC.t>=SC.zone&&SC.t<=SC.zone+CAFE.zona/100; SC.on=false; SC.hecho=true; SC.flash=0.35; SC.flashOk=hit;
     if(hit){ SC.ok++; const antes=P.brew; P.brew=Math.min(1,P.brew+CAFE.bono/CAFE.tiempo);
       // la barra muestra el trozo ganado en dorado, salta y aparece −0,2 s
       const g=hud.bar.querySelector('u'); g.style.left=(antes*100).toFixed(1)+'%'; g.style.width=((P.brew-antes)*100).toFixed(1)+'%'; reanim(g,'fl'); reanim(hud.bar,'gain'); reanim(hud.brewT,'gain');
@@ -2439,11 +2446,16 @@ $('eUndo').addEventListener('click',undo); $('eRedo').addEventListener('click',r
 $('eName').addEventListener('input',()=>{ if(isBuiltin(E.id)) return; E.meta.name=$('eName').value.slice(0,40)||'Sin nombre'; scheduleSave(); });
 $('eName').addEventListener('change',()=>{ flushSave(); fillMapSelect($('eMap'),E.id,true); });
 $('eNotes').addEventListener('input',()=>{ if(isBuiltin(E.id)){ snapshot(); } E.meta.notas=$('eNotes').value.slice(0,1200); scheduleSave(); });
-function cafeUI(){ const c=E.map.obj.cafe||{}; $('eCafeT').value=c.tiempo||4; $('eCafeP').checked=c.pulsos===true; $('eCafeB').value=c.bono||0.2; $('eCafeB').disabled=c.pulsos!==true; }
-function cafeSet(){ const ti=Math.round(num($('eCafeT').value,4,1,15)*2)/2, bo=Math.round(num($('eCafeB').value,0.2,0.05,1)*100)/100, pu=$('eCafeP').checked; snapshot();
-  if(ti!==4||pu||bo!==0.2) E.map.obj.cafe={tiempo:ti,pulsos:pu,bono:bo}; else delete E.map.obj.cafe; cafeUI(); changed(); }
-for(const id of ['eCafeT','eCafeP','eCafeB']) $(id).addEventListener('change',cafeSet);
-for(const id of ['eCafeT','eCafeB']) $(id).addEventListener('keydown',e=>e.stopPropagation());
+const CAFE_UI={eCafeT:'tiempo',eCafeB:'bono',eCafeM:'max',eCafeZ:'zona',eCafeG:'giro',eCafeS:'pausa',eCafeI:'primero'};
+function cafeUI(){ const c=cafeLimpio(E.map.obj.cafe); for(const [id,k] of Object.entries(CAFE_UI)){ $(id).value=c[k]; if(id!=='eCafeT') $(id).disabled=!c.pulsos; } $('eCafeP').checked=c.pulsos;
+  // cuándo aparece cada pulso y cuántos alcanzan a salir si aciertas todos (cada acierto acorta el café)
+  let info=''; if(c.pulsos){ const per=c.giro+c.pausa, ts=[]; let fin=c.tiempo, n=0; for(let k=0;k<c.max;k++){ const t0=c.primero+k*per; if(t0>=fin-0.05) break; ts.push(t0.toFixed(2).replace('.',',')); n++; fin-=c.bono; }
+    info='Pulsos a los '+(ts.join(' · ')||'—')+' s. Acertando todo salen '+n+' de '+c.max+': el café queda en '+String(Math.round((c.tiempo-n*c.bono)*100)/100).replace('.',',')+' s.'; }
+  $('eCafeInfo').textContent=info; }
+function cafeSet(){ const c={pulsos:$('eCafeP').checked}; for(const [id,k] of Object.entries(CAFE_UI)) c[k]=Number($(id).value); const l=cafeLimpio(c); snapshot();
+  if(cafeEsDef(l)) delete E.map.obj.cafe; else E.map.obj.cafe=l; cafeUI(); changed(); }
+for(const id of ['eCafeP',...Object.keys(CAFE_UI)]) $(id).addEventListener('change',cafeSet);
+for(const id of Object.keys(CAFE_UI)) $(id).addEventListener('keydown',e=>e.stopPropagation());
 for(const [id,k] of [['eW','w'],['eD','d']]) $(id).addEventListener('change',()=>{ const v=Math.round(num($(id).value,E.map.size[k],k==='w'?16:12,60)/2)*2; snapshot(); E.map.size[k]=v; $(id).value=v; changed(); fit(); });
 $('eNew').addEventListener('click',()=>{ flushSave(); const id=newId(); const m={v:1,name:'Mapa nuevo',size:{w:28,d:20},start:{x:-11,z:7,r:0},obj:{capsule:{x:-11,z:-7,r:90},machines:[{x:11,z:-7,r:270}],desk:{x:-11,z:5.5,r:180}},items:[],bosses:[]};
   persist(id,{name:'Mapa nuevo',status:'borrador',notas:'',notaClaude:'',by:'daniel',parent:'',updated:new Date().toISOString(),map:m},s=>{ $('eSave').textContent=s; }); loadIntoEditor(id); toast('Mapa en blanco listo. Empieza por los muros.'); });
