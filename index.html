@@ -43,8 +43,19 @@ body.playing #hud{opacity:1}
 #prompt.dim{font-weight:400;color:var(--muted)}
 #prompt b{overflow:hidden;text-overflow:ellipsis}
 kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 7px;border-radius:7px;background:#fff;color:#1b1f27;font:600 14px Rubik,sans-serif;box-shadow:0 3px 0 #9aa3b0}
-#bar{width:110px;height:8px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden;display:none}
+#bar{position:relative;width:150px;height:11px;border-radius:6px;background:rgba(255,255,255,.2);overflow:hidden;display:none}
 #bar i{display:block;height:100%;width:0;background:var(--accent)}
+#bar u{position:absolute;top:0;bottom:0;left:0;width:0;background:#ffe27a;box-shadow:0 0 10px 2px #ffd54a;opacity:0}
+#bar u.fl{animation:barGanado .8s ease-out}
+@keyframes barGanado{0%{opacity:1;background:#fff}30%{opacity:1;background:#ffd54a}100%{opacity:0}}
+#bar.gain{animation:barSalto .45s ease-out}
+@keyframes barSalto{0%{transform:scale(1.3,1.6);box-shadow:0 0 22px 6px rgba(255,213,74,.95)}100%{transform:none;box-shadow:none}}
+#brewT{display:none;min-width:44px;font-variant-numeric:tabular-nums;color:#fff}
+#brewT.gain{animation:segGanado .6s ease-out}
+@keyframes segGanado{0%{color:#ffd54a;transform:scale(1.45)}100%{color:#fff;transform:none}}
+.brewFloat{position:fixed;transform:translateX(-50%);font:800 24px Rubik,sans-serif;color:#ffd54a;text-shadow:0 2px 6px rgba(0,0,0,.8);pointer-events:none;z-index:8;animation:brewSube .95s ease-out forwards}
+.brewFloat.bad{color:#ff6b5e;font-size:20px}
+@keyframes brewSube{0%{opacity:0;transform:translate(-50%,8px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.25)}100%{opacity:0;transform:translate(-50%,-56px) scale(1)}}
 #status{position:absolute;left:16px;bottom:16px;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 32px)}
 .chip{background:var(--panel);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;white-space:nowrap}
 .chip.off{opacity:.45;font-weight:400}
@@ -149,6 +160,10 @@ body.page-gestor #eMap,body.page-gestor #eNew,body.page-gestor #eImport{display:
 .dgrid button.past:not(.on){opacity:.45}
 #eDailyCtl{display:inline-flex;align-items:center;gap:6px;font-size:13px}
 #eDailyCtl[hidden]{display:none}
+#sc{position:fixed;left:50%;top:58%;width:116px;height:132px;margin-left:-58px;z-index:6;pointer-events:none;text-align:center;font:600 12px Rubik,sans-serif;color:#fff;text-shadow:0 1px 3px #000}
+#sc svg{width:116px;height:116px;display:block}#sc .trk{fill:rgba(10,14,20,.35);stroke:rgba(255,255,255,.55);stroke-width:4}
+#sc .zone{fill:none;stroke:#fff;stroke-width:10}#sc line{stroke:#ff3b30;stroke-width:3.5;stroke-linecap:round}
+#sc.ok .zone,#sc.ok .trk{stroke:#3ddc84}#sc.bad .trk{stroke:#ff3b30}
 body.alarm::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:5;box-shadow:inset 0 0 160px 40px rgba(255,40,40,.45)}
 .routeBox canvas{display:block;width:100%;border-radius:10px;background:#13161c;cursor:pointer}
 .routeCap{font-size:13px;color:var(--muted);margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
@@ -218,6 +233,7 @@ body.editing #editor{display:grid}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .val{color:#fff;font-weight:600}
 #modal .card{width:min(640px,100%)}
+#cafeModal .card{width:min(460px,100%);max-height:calc(100vh - 32px);overflow-y:auto;display:grid;gap:8px}
 #modal textarea{min-height:220px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}
 @media(max-width:980px){
   #editor{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:max-content;overflow:auto}
@@ -293,7 +309,7 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
   <div id="timer" class="panel">00:00</div>
   <div id="cross"></div>
   <div id="ind"></div>
-  <div id="prompt" class="panel"><kbd>E</kbd><svg viewBox="0 0 24 24" class="ic"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-1.5v-6a1.5 1.5 0 0 1 3 0V12m0-5.5a1.5 1.5 0 0 1 3 0V12m0-3a1.5 1.5 0 0 1 3 0v5.5a7 7 0 0 1-7 7h-1.2a7 7 0 0 1-5.6-2.8L3.6 15a1.6 1.6 0 0 1 2.5-2L8 15"/></svg><b id="ptext"></b><div id="bar"><i></i></div></div>
+  <div id="prompt" class="panel"><kbd>E</kbd><svg viewBox="0 0 24 24" class="ic"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-1.5v-6a1.5 1.5 0 0 1 3 0V12m0-5.5a1.5 1.5 0 0 1 3 0V12m0-3a1.5 1.5 0 0 1 3 0v5.5a7 7 0 0 1-7 7h-1.2a7 7 0 0 1-5.6-2.8L3.6 15a1.6 1.6 0 0 1 2.5-2L8 15"/></svg><b id="ptext"></b><div id="bar"><i></i><u></u></div><span id="brewT"></span></div>
   <div id="status"><div id="cPost" class="chip">De pie</div><div id="cCap" class="chip off">Cápsula</div><div id="cMug" class="chip">Taza vacía</div></div>
   <div id="hint">Mantén apretado el botón del mouse y arrastra para mirar. Flechas ← → también giran.</div>
 </div>
@@ -311,8 +327,12 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
   <div class="gcard" id="gLogin"><h2 class="big">Gestor</h2><p class="brief">Operación Cafecito · acceso restringido</p>
     <label class="f">Contraseña<input id="gKey" type="password" autocomplete="off"></label><div class="row"><button id="gKeyOk">Entrar</button><span id="gMsg" role="status"></span></div></div>
   <div class="gcard" id="gMenu" hidden><h2 class="big">Gestor</h2><p class="brief">¿Qué quieres hacer?</p>
-    <div class="gbtns"><button id="gGoUsers">👥 Gestionar usuarios</button><button id="gGoDaily">📅 Programar dailys</button><button id="gGoCfg">🕘 Horarios y puntos</button></div>
+    <div class="gbtns"><button id="gGoUsers">👥 Gestionar usuarios</button><button id="gGoDaily">📅 Programar dailys</button><button id="gGoCfg">🕘 Horarios y puntos</button><button id="gGoPass">🔑 Cambiar contraseña</button></div>
     <p class="note"><a href="#" id="gOut">Salir del gestor</a></p></div>
+  <div class="gcard" id="gPass" hidden><h2 class="big">Cambiar contraseña</h2><p class="brief">Mínimo 16 caracteres. Una frase larga sirve (ej. cuatro o cinco palabras que no tengan relación).</p>
+    <label class="f">Nueva contraseña<input id="gP1" type="password" autocomplete="new-password"></label><label class="f">Repítela<input id="gP2" type="password" autocomplete="new-password"></label>
+    <p class="note"><button id="gPGen" class="ghost sm" type="button">🎲 Generar una al azar</button> <code id="gPShow" style="user-select:all;color:#ffcf3f"></code></p>
+    <div class="row"><button id="gPOk">Guardar</button><button id="gPBack" class="ghost sm">← Inicio</button><span id="gPMsg" role="status"></span></div></div>
   <div class="gcard gwide" id="gCfg" hidden><div class="row"><button id="gCBack" class="ghost sm">← Inicio</button><h2 class="big" style="margin:0">Horarios y puntos</h2></div>
     <h3>Horario de cada día</h3><p class="note">Fuera de este horario se puede jugar el daily, pero la marca no entra al ranking. Desmarca un día para cerrarlo.</p>
     <div id="gCHor" class="gchor"></div>
@@ -471,6 +491,9 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
     </section>
     <section class="sec"><h4>Mapa</h4>
       <div class="two"><label class="f">Ancho (m)<input id="eW" type="number" min="16" max="60" step="2"></label><label class="f">Largo (m)<input id="eD" type="number" min="12" max="60" step="2"></label></div>
+      <h4 style="margin:12px 0 6px">Café</h4>
+      <p id="eCafeRes" style="margin:0 0 6px"></p>
+      <button id="eCafeOpen" class="ghost sm" type="button">☕ Ajustes del café…</button>
       <div class="legend">
         <span><i style="background:#c9a77a"></i>Bajo: escritorios y mesas. No tapan.</span>
         <span><i style="background:#8fa3b8"></i>Medio: tabiques, archivadores. Tapan si vas agachado.</span>
@@ -482,6 +505,19 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
   </aside>
 </div>
 
+<div id="cafeModal" class="screen" style="z-index:41">
+  <div class="card"><h2 class="big" style="font-size:24px">Ajustes del café</h2>
+      <label class="f">Segundos para preparar el café<input id="eCafeT" type="number" min="1" max="15" step="0.5"></label>
+      <label class="chk" style="margin:6px 0"><input id="eCafeP" type="checkbox"> Minijuego al preparar (pulsos)</label>
+      <label class="f">Segundos que recorta cada acierto<input id="eCafeB" type="number" min="0.05" max="1" step="0.05"></label>
+      <div class="two"><label class="f">Máx. aciertos por café<input id="eCafeM" type="number" min="1" max="6" step="1"></label><label class="f">Ancho de la zona (%)<input id="eCafeZ" type="number" min="4" max="40" step="1"></label></div>
+      <div class="two"><label class="f">Vuelta de la aguja (s)<input id="eCafeG" type="number" min="0.4" max="3" step="0.05"></label><label class="f">Pausa entre pulsos (s)<input id="eCafeS" type="number" min="0" max="3" step="0.05"></label></div>
+      <label class="f">Primer pulso a los (s)<input id="eCafeI" type="number" min="0" max="5" step="0.05"></label>
+      <p id="eCafeInfo" style="margin-top:4px"></p>
+      <p style="margin-top:4px">Si el jugador falla un pulso, el café vuelve a cero y tiene que apretar E de nuevo. Si no hace nada, tarda lo normal.</p>
+    <div class="row" style="margin-top:14px"><button id="eCafeOk" class="sm" type="button">Listo</button></div>
+  </div>
+</div>
 <div id="modal" class="screen" style="z-index:40">
   <div class="card">
     <h2 class="big" id="mTitle" style="font-size:26px"></h2>
@@ -632,6 +668,10 @@ function lineSnap(a,b,tol){ const dx=b.x-a.x, dz=b.z-a.z; if(!dx&&!dz) return {x
   if(ang<t||ang>180-t) return {x:b.x,z:a.z}; if(Math.abs(ang-90)<t) return {x:a.x,z:b.z}; return {x:b.x,z:b.z}; }
 const isDiag=it=>Math.abs(it.x1-it.x0)>1e-6&&Math.abs(it.z1-it.z0)>1e-6;
 function segDist(px,pz,ax,az,bx,bz){ const dx=bx-ax, dz=bz-az, L2=dx*dx+dz*dz; let t=L2?((px-ax)*dx+(pz-az)*dz)/L2:0; t=clamp(t,0,1); const cx=ax+dx*t, cz=az+dz*t; return {d:Math.hypot(px-cx,pz-cz),cx,cz}; }
+const CAFE_DEF={tiempo:4,pulsos:false,bono:0.2,giro:1.1,pausa:0.5,primero:0.6,max:3,zona:13};
+const CAFE_RANGO={tiempo:[1,15,0.1],bono:[0.05,1,0.01],giro:[0.4,3,0.05],pausa:[0,3,0.05],primero:[0,5,0.05],max:[1,6,1],zona:[4,40,1]};
+function cafeLimpio(c){ c=c||{}; const o={pulsos:c.pulsos===true}; for(const [k,[a,b,st]] of Object.entries(CAFE_RANGO)){ o[k]=Math.round(num(c[k],CAFE_DEF[k],a,b)/st)*st; o[k]=Math.round(o[k]*100)/100; } return o; }
+function cafeEsDef(o){ return Object.keys(CAFE_DEF).every(k=>o[k]===CAFE_DEF[k]); }
 function sanitizeMap(m){
   if(!m||typeof m!=='object') throw new Error('no es un mapa');
   const W=Math.round(num(m.size&&m.size.w,32,16,60)), D=Math.round(num(m.size&&m.size.d,22,12,60)), hx=W/2+2, hz=D/2+2;
@@ -643,11 +683,12 @@ function sanitizeMap(m){
     obj:{capsule:('capsule' in ob)?(ob.capsule?pt(ob.capsule,ORIGINAL.obj.capsule):null):pt(null,ORIGINAL.obj.capsule),
       machines:(Array.isArray(ob.machines)?ob.machines:(ob.machine?[ob.machine]:[])).slice(0,6).map(q=>pt(q,ORIGINAL.obj.machines[0])),desk:pt(ob.desk,ORIGINAL.obj.desk)},items:[],bosses:[]};
   if(!out.obj.machines.length) out.obj.machines=[pt(null,ORIGINAL.obj.machines[0])];
+  { const c=cafeLimpio(ob.cafe); if(!cafeEsDef(c)) out.obj.cafe=c; }
   out.obj.desk={x:out.start.x,z:out.start.z,r:out.start.r};
   for(const it of (Array.isArray(m.items)?m.items:[]).slice(0,900)){
     if(!it||typeof it!=='object'||!Object.prototype.hasOwnProperty.call(TYPES,it.t)) continue;
     const T=TYPES[it.t];
-    if(T.kind==='point'){ const o={t:it.t,x:X(it.x),z:Z(it.z),r:normR(it.r)}; if(it.t==='letrero') o.text=String(it.text||'LETRERO').slice(0,22); if(it.t==='puerta'&&it.text) o.text=String(it.text).slice(0,12); if(it.t==='salida'){ const tt=Number(it.tiempo); if(isFinite(tt)&&tt>0) o.tiempo=Math.round(Math.min(30,Math.max(0.5,tt))*10)/10; } if((it.t==='puerta_real'||it.t==='salida')&&it.abierta===true) o.abierta=true;
+    if(T.kind==='point'){ const o={t:it.t,x:X(it.x),z:Z(it.z),r:normR(it.r)}; if(it.t==='letrero') o.text=String(it.text||'LETRERO').slice(0,22); if(it.t==='puerta'&&it.text) o.text=String(it.text).slice(0,12); if(it.t==='salida'){ const tt=Number(it.tiempo); if(isFinite(tt)&&tt>0) o.tiempo=Math.round(Math.min(30,Math.max(0.5,tt))*10)/10; const tc=Number(it.cierra); if(isFinite(tc)&&tc>0) o.cierra=Math.round(Math.min(120,Math.max(1,tc))*10)/10; if(it.jefeCierra===true) o.jefeCierra=true; } if((it.t==='puerta_real'||it.t==='salida')&&it.abierta===true) o.abierta=true;
     if(it.t==='aseo'){ if(['rubio','moreno','negro'].includes(it.tono)) o.tono=it.tono; if(['bun','long','cola'].includes(it.pelo)) o.pelo=it.pelo; }
     if(it.t==='npc'){ o.anim=['espera','conversa','baila'].includes(it.anim)?it.anim:'espera'; if(['h','m'].includes(it.sexo)) o.sexo=it.sexo; if(['rubio','moreno','negro'].includes(it.tono)) o.tono=it.tono; if(['top','bald','jopo','bun','long','cola'].includes(it.pelo)) o.pelo=it.pelo; } out.items.push(o); continue; }
     const o={t:it.t,x0:X(it.x0),z0:Z(it.z0),x1:X(it.x1),z1:Z(it.z1)};
@@ -747,7 +788,7 @@ function layout(map){
     // objetos puntuales
     const [w,d]=fpOf(T.w,T.d,it.r), yaw=dirToYaw(it.r);
     if(it.t==='puerta_real'||it.t==='salida'){ const [lw,ld]=fpOf(it.t==='salida'?1.2:0.92,0.07,it.r); S(it.x,it.z,lw,ld,2.2,it.t==='salida'?'exit':'door'); solids[solids.length-1].door=true;
-      props.push({k:it.t,x:it.x,z:it.z,yaw,r:it.r,sid:solids.length-1,tiempo:it.tiempo,abierta:!!it.abierta}); return; }
+      props.push({k:it.t,x:it.x,z:it.z,yaw,r:it.r,sid:solids.length-1,tiempo:it.tiempo,cierra:it.cierra,jefeCierra:it.jefeCierra===true,abierta:!!it.abierta}); return; }
     if(it.t==='pelota'){ props.push({k:'pelota',x:it.x,z:it.z}); return; } // sin sólido: rueda y rebota con física
     if(it.t==='aseo'){ props.push({k:'npc',rol:'aseo',x:it.x,z:it.z,yaw,anim:'barre',seed:idx,sexo:'m',tono:it.tono,pelo:it.pelo}); return; }
     if(it.t==='npc'){ props.push({k:'npc',x:it.x,z:it.z,yaw,anim:it.anim||'espera',seed:idx,sexo:it.sexo,tono:it.tono,pelo:it.pelo}); return; }
@@ -784,6 +825,13 @@ function pointHits(solids,x,z,rad){ for(const s of solids){ if(s.off) continue;
   if(s.seg){ if(x<s.x0-rad||x>s.x1+rad||z<s.z0-rad||z>s.z1+rad) continue; if(segDist(x,z,s.ax,s.az,s.bx,s.bz).d<rad+s.r) return s; continue; }
   const cx=clamp(x,s.x0,s.x1),cz=clamp(z,s.z0,s.z1); if((x-cx)**2+(z-cz)**2<rad*rad) return s; } return null; }
 
+/* grilla de muros para que el servidor valide los recorridos del ranking: celdas de 0,2 m; bloqueada si su centro queda a menos de 0,1 m de un sólido
+   (las puertas cuentan como libres). Bit k = fila*nx+columna, byte k>>3, bit k&7 (el orden de get_bit de Postgres). */
+function gridOf(map){ const L=layout(map), sol=L.solids.filter(s=>!s.door), c=0.2, W=L.size.w, D=L.size.d, nx=Math.ceil(W/c), nz=Math.ceil(D/c), x0=-W/2, z0=-D/2;
+  const by=new Uint8Array(Math.ceil(nx*nz/8));
+  for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ if(pointHits(sol,x0+(i+0.5)*c,z0+(j+0.5)*c,0.1)){ const k=j*nx+i; by[k>>3]|=1<<(k&7); } }
+  let bin=''; for(let i=0;i<by.length;i++) bin+=String.fromCharCode(by[i]);
+  return {c,x0,z0,nx,nz,b:btoa(bin)}; }
 function validate(map,L){
   const out=[], W=map.size.w, D=map.size.d, hx=W/2, hz=D/2;
   const inMap=(p)=>Math.abs(p.x)<hx-0.2&&Math.abs(p.z)<hz-0.2;
@@ -896,7 +944,7 @@ if(!window.THREE){ $('err').textContent='No se pudo cargar el motor 3D. El edito
 function createEngine(){
   let renderer;
   try{ renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true}); }catch(e){ $('err').textContent='Tu navegador no tiene WebGL activado: el juego no puede dibujarse, pero el editor sí funciona.'; $('err').hidden=false; return null; }
-  const STAND_EYE=1.6, CROUCH_EYE=0.92, BREW_TIME=4, SPEED={walk:3.1,run:5.3,crouch:1.7}, SENS=0.0022;
+  const STAND_EYE=1.6, CROUCH_EYE=0.92, CAFE=Object.assign({},CAFE_DEF), SPEED={walk:3.1,run:5.3,crouch:1.7}, SENS=0.0022;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.autoClear=false;
   const scene=new THREE.Scene(); scene.background=new THREE.Color(0xdfe5ea); scene.fog=new THREE.Fog(0xdfe5ea,20,46);
@@ -1173,7 +1221,7 @@ function createEngine(){
         if(!ex){ // vidrio fijo sobre la puerta hasta el cielo
           const gm=new THREE.Mesh(BOX,own(new THREE.MeshBasicMaterial({color:0xbfe6ff,transparent:true,opacity:0.22,depthWrite:false}))); gm.scale.set(DW+0.12,0.92,0.03); gm.position.set(0,2.74,0); gm.renderOrder=3; g.add(gm);
           for(const sd of [-1,1]) box(FR,0.06,0.96,0.12,sd*(DW/2+0.03),2.72,0,g,true); box(FR,DW+0.12,0.05,0.12,0,3.175,0,g,true); }
-        doors.push({piv,ex,sid:p.sid,x:p.x,z:p.z,yaw:p.yaw,ang:0,target:0,open:false,hold:0,tiempo:p.tiempo>0?p.tiempo:2,abierta:!!p.abierta}); break; }
+        doors.push({piv,ex,sid:p.sid,x:p.x,z:p.z,yaw:p.yaw,ang:0,target:0,open:false,hold:0,tiempo:p.tiempo>0?p.tiempo:2,cierra:p.cierra>0?p.cierra:0,jefeCierra:!!p.jefeCierra,openT:0,abierta:!!p.abierta}); break; }
       case 'puerta_vidrio': { const len=p.len, g=group(p.x,p.z,p.yaw), FR=0x5c6570, two=len>=1.5, lw=two?len/2:len;
         const glass=()=>own(new THREE.MeshBasicMaterial({color:0xbfe6ff,transparent:true,opacity:0.24,depthWrite:false}));
         for(const sd of [-1,1]) box(FR,0.06,3.2,0.12,sd*(len/2+0.03),1.6,0,g); box(FR,len+0.12,0.06,0.12,0,2.25,0,g,true); box(FR,len+0.12,0.05,0.12,0,3.175,0,g,true);
@@ -1304,7 +1352,7 @@ function createEngine(){
     root=null; }
   function buildLevel(map){
     clearLevel(); root=new THREE.Group(); scene.add(root); signs.length=0; workers=[]; machineLeds=[]; doors=[]; alarm=null; navG=null; fires=[]; npcs=[]; balls=[]; heldBall=null; seed=11;
-    LV=layout(map); solids=LV.solids; tall=solids.filter(s=>s.blocks&&s.h>=1.8); low=solids.filter(s=>s.blocks&&s.h>=1.1);
+    LV=layout(map); Object.assign(CAFE,cafeLimpio(map.obj&&map.obj.cafe)); solids=LV.solids; tall=solids.filter(s=>s.blocks&&s.h>=1.8); low=solids.filter(s=>s.blocks&&s.h>=1.1);
     const W=LV.size.w, D=LV.size.d, hx=W/2, hz=D/2, big=Math.max(W,D);
     loft=LV.estilo==='loft'; WALL=loft?0xf0efeb:0xebe5d9; CORE=loft?0x76797c:WALL;
     scene.background.setHex(loft?0xd9dde0:0xdfe5ea); scene.fog.color.setHex(loft?0xd9dde0:0xdfe5ea);
@@ -1388,7 +1436,7 @@ function createEngine(){
     siren(hi){ tone(hi?980:700,0.42,'square',0.045,hi?-120:160); }};
 
   /* HUD */
-  const hud={fill:$('fill'),seen:$('seen'),timer:$('timer'),prompt:$('prompt'),ptext:$('ptext'),bar:$('bar'),barI:$('bar').firstElementChild,vig:$('vig'),post:$('cPost'),cap:$('cCap'),mug:$('cMug'),pupil:$('pupil'),obj:[$('o0'),$('o1'),$('o2')],ind:$('ind')};
+  const hud={fill:$('fill'),seen:$('seen'),timer:$('timer'),prompt:$('prompt'),ptext:$('ptext'),bar:$('bar'),barI:$('bar').firstElementChild,brewT:$('brewT'),vig:$('vig'),post:$('cPost'),cap:$('cCap'),mug:$('cMug'),pupil:$('pupil'),obj:[$('o0'),$('o1'),$('o2')],ind:$('ind')};
   let arrows=[];
   const cache={}; function setText(el,key,v){ if(cache[key]!==v){ cache[key]=v; el.textContent=v; } }
 
@@ -1417,7 +1465,7 @@ function createEngine(){
       if(skipMoves>0){ skipMoves--; return; }            // el primer evento tras capturar el mouse suele traer un salto
       if(Math.abs(dx)>250||Math.abs(dy)>250) return;      // descarta picos falsos del navegador
       lookDX+=dx; lookDY+=dy; } });
-  canvas.addEventListener('mousedown',e=>{ if(game.state!=='play') return; if(heldBall&&e.button===0&&(document.pointerLockElement===canvas||dragMode)){ throwBall(); if(!dragMode) return; } if(dragMode){ dragging=true; e.preventDefault(); } else if(document.pointerLockElement!==canvas) requestLock(); });
+  canvas.addEventListener('mousedown',e=>{ if(game.state!=='play') return; if(e.button===0&&scTry()){ e.preventDefault(); return; } if(heldBall&&e.button===0&&(document.pointerLockElement===canvas||dragMode)){ throwBall(); if(!dragMode) return; } if(dragMode){ dragging=true; e.preventDefault(); } else if(document.pointerLockElement!==canvas) requestLock(); });
   window.addEventListener('mouseup',()=>{ dragging=false; });
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   function clearKeys(){ for(const k in keys) keys[k]=false; }
@@ -1435,7 +1483,8 @@ function createEngine(){
     canvas.addEventListener('touchmove',e=>{ if(game.state!=='play') return; e.preventDefault(); for(const t of e.changedTouches) if(t.identifier===lookId){ lookDX+=(t.clientX-lookX)*1.6; lookDY+=(t.clientY-lookY)*1.6; lookX=t.clientX; lookY=t.clientY; } },{passive:false});
     const lookEnd=e=>{ for(const t of e.changedTouches) if(t.identifier===lookId) lookId=null; }; canvas.addEventListener('touchend',lookEnd); canvas.addEventListener('touchcancel',lookEnd);
     const act=$('tAct');
-    act.addEventListener('touchstart',e=>{ e.preventDefault(); if(game.state!=='play') return; act.classList.add('on'); keys.KeyE=true;
+    canvas.addEventListener('touchstart',()=>{ scTry(); },{passive:true});
+    act.addEventListener('touchstart',e=>{ e.preventDefault(); if(game.state!=='play') return; act.classList.add('on'); keys.KeyE=true; P.needE=false;
       if(heldBall){ throwBall(); return; } const it=currentTarget; if(it&&!it.hold&&it.ready()) it.act(); },{passive:false});
     const actEnd=e=>{ e&&e.preventDefault(); keys.KeyE=false; act.classList.remove('on'); }; act.addEventListener('touchend',actEnd); act.addEventListener('touchcancel',actEnd);
     $('tCrouch').addEventListener('touchstart',e=>{ e.preventDefault(); if(game.state!=='play') return; P.crouch=!P.crouch; },{passive:false});
@@ -1449,9 +1498,9 @@ function createEngine(){
     const st=LV.start;
     Object.assign(P,{x:st.x,z:st.z,yaw:-st.r*D2R,pitch:-0.12,eye:STAND_EYE,crouch:false,running:false,moving:false,noisy:false,capsule:false,coffee:false,brew:0,brewing:false,bob:0,warned:false});
     const nm=LV.obj.machines.length; working=(current.cafetera!=null&&current.cafetera>=0&&current.cafetera<nm)?current.cafetera:nm>1?Math.floor(Math.random()*nm):0; // daily: la cafetera programada desde el primer momento found=nm>1?-1:0; checked=new Set();
-    for(const b of bosses){ b.stunT=0; unstun(b); const w=b.path[0]; Object.assign(b,{x:w.x,z:w.z,i:0,dir:1,state:'walk',t:0,ph:0,susp:0,lost:9,seeing:false,cd:0,yaw:w.yaw,route:null,goal:null,needReturn:false,hurry:1}); }
+    for(const b of bosses){ b.stunT=0; unstun(b); const w=b.path[0]; Object.assign(b,{x:w.x,z:w.z,i:0,dir:1,state:'walk',t:0,ph:0,susp:0,lost:9,seeing:false,cd:0,yaw:w.yaw,route:null,goal:null,alarmDoor:null,door:null,needReturn:false,hurry:1}); }
     heldBall=null; P.px=P.x; P.pz=P.z; for(const b of balls) Object.assign(b,{x:b.x0,y:b.R,z:b.z0,vx:0,vy:0,vz:0,held:false,cd:0});
-    for(const d of doors){ const ab=!!d.abierta; d.open=ab; d.ang=d.target=ab?1.5:0; d.hold=ab&&d.ex?1:0; if(d.piv) d.piv.rotation.y=d.ang; if(d.pivs) for(const q of d.pivs) q.p.rotation.y=d.ang*q.s; if(d.solid){ d.solid.off=ab; d.solid.blocks=!ab&&!d.glass; } } alarm=null; // estado inicial de cada puerta (abierta o cerrada, según el mapa)
+    scReset(); for(const d of doors){ const ab=!!d.abierta; d.open=ab; d.openT=0; d.ang=d.target=ab?1.5:0; d.hold=ab&&d.ex?1:0; if(d.piv) d.piv.rotation.y=d.ang; if(d.pivs) for(const q of d.pivs) q.p.rotation.y=d.ang*q.s; if(d.solid){ d.solid.off=ab; d.solid.blocks=!ab&&!d.glass; } } alarm=null; // estado inicial de cada puerta (abierta o cerrada, según el mapa)
     Object.assign(game,{time:0,catcher:null,overlay:false,spotted:0,maxS:0,seen:false});
   }
   function start(map,key,opts){
@@ -1479,7 +1528,7 @@ function createEngine(){
     $('wRank').textContent=game.spotted===0&&game.maxS<0.3?'★★★ Fantasma de oficina':game.spotted===0?'★★ Ninja del café':'★ Sobreviviente con taza';
     game.overlay=true; showScreen('win');
     try{ const o=LV.obj, sp=LV.start, hy=(a,b)=>Math.max(0,Math.hypot(a.x-b.x,a.z-b.z)-1.9);
-      const lb=Math.min(...o.machines.map(m=>((o.capsule?hy(sp,o.capsule)+hy(o.capsule,m):hy(sp,m))/SPEED.run)+BREW_TIME+hy(m,LV.start)/SPEED.walk));
+      const lb=Math.min(...o.machines.map(m=>((o.capsule?hy(sp,o.capsule)+hy(o.capsule,m):hy(sp,m))/SPEED.run)+CAFE.tiempo-(CAFE.pulsos?CAFE.max*CAFE.bono:0)+hy(m,LV.start)/SPEED.walk));
       document.dispatchEvent(new CustomEvent('cafe-win',{detail:{m:current.name||'Mapa',t,s:game.spotted,st:game.spotted===0&&game.maxS<0.3?3:game.spotted===0?2:1,lb,fromEditor:current.fromEditor,ghost:ghostUsed,seq:run.seq,ruta:run.ruta.slice(),map:LV}})); }catch(e){ console.error(e); } }
   $('retryBtn').addEventListener('click',restart); $('againBtn').addEventListener('click',restart); $('restartBtn').addEventListener('click',restart); $('resumeBtn').addEventListener('click',resume);
   let currentTarget=null;
@@ -1489,8 +1538,9 @@ function createEngine(){
     if(game.state==='play'&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
     keys[e.code]=true;
     if(game.state==='play'){
+      if(e.code==='Space'&&!e.repeat&&scTry()) return;
       if(e.code==='KeyC'&&!e.repeat) P.crouch=!P.crouch;
-      if(e.code==='KeyE'&&!e.repeat){ if(heldBall){ throwBall(); return; } const it=currentTarget; if(it&&!it.hold&&it.ready()) it.act(); }
+      if(e.code==='KeyE'&&!e.repeat){ P.needE=false; if(heldBall){ throwBall(); return; } const it=currentTarget; if(it&&!it.hold&&it.ready()) it.act(); }
       if(e.code==='KeyR'&&!e.repeat){ restart(); return; }
       if(e.code==='KeyG'&&!e.repeat&&((typeof ENV!=='undefined'&&ENV==='dev')||PAGE==='gestor')){ setGhost(!ghost); toast(ghost?'Modo fantasma activado: los jefes no te ven (G para quitarlo)':'Modo fantasma desactivado',2.2); }
       if((e.code==='Escape'&&dragMode)||e.code==='KeyP') pause();
@@ -1524,24 +1574,66 @@ function createEngine(){
     currentTarget=best; P.brewing=false;
     for(const d of doors) d.held=false;
     if(best&&best.hold&&best.ready()&&keys.KeyE&&best.holdStep){ best.holdStep(dt); }
-    else if(best&&best.hold&&best.ready()&&keys.KeyE){ P.brewing=true; const before=P.brew; P.brew=Math.min(1,P.brew+dt/BREW_TIME);
+    else if(best&&best.hold&&best.ready()&&keys.KeyE&&!P.needE){ P.brewing=true; const before=P.brew; P.brew=Math.min(1,P.brew+dt/CAFE.tiempo);
       if(Math.floor(before*16)!==Math.floor(P.brew*16)) sfx.brew();
       if(P.brew>=1){ P.coffee=true; P.capsule=false; rec(); sfx.done(); toast('¡Café listo! Vuelve a tu escritorio, sin correr.'); } }
+    scUpdate(dt);
   }
+  /* pulsos al preparar el café (estilo Dead by Daylight): una aguja gira y, si haces clic o Espacio cuando pasa por la zona blanca, el café queda antes.
+     Ritmo fijo: el pulso n aparece siempre al segundo primero + n × (giro + pausa) de preparación (valores del mapa, obj.cafe), aciertes, falles el momento o no hagas nada.
+     Fallar el clic reinicia el café (hay que volver a apretar E); no hacer nada no castiga. Máximo de aciertos por café: CAFE.max. */
+  const SC={on:false,t:0,zone:0,ok:0,k:0,reloj:0,hecho:false,flash:0,flashOk:false,seen:false};
+  const scBox=document.createElement('div'); scBox.id='sc'; scBox.hidden=true;
+  scBox.innerHTML='<svg viewBox="-50 -50 100 100"><circle r="38" class="trk"/><path class="zone"/><line x1="0" y1="0" x2="0" y2="-44"/></svg><small>Clic o Espacio</small>';
+  document.body.appendChild(scBox); const scZone=scBox.querySelector('.zone'), scNeedle=scBox.querySelector('line');
+  const scPt=a=>`${(38*Math.sin(a*2*Math.PI)).toFixed(2)} ${(-38*Math.cos(a*2*Math.PI)).toFixed(2)}`;
+  function scReset(){ SC.on=false; SC.t=0; SC.ok=0; SC.k=0; SC.reloj=0; SC.hecho=false; SC.flash=0; scBox.hidden=true; P.needE=false; }
+  const fmtS=v=>String(Math.round(v*100)/100).replace('.',',')+' s';
+  // texto que sube desde la barra (−0,2 s / café reiniciado)
+  function brewFloat(txt,cls){ const r=hud.bar.getBoundingClientRect(), pr=hud.prompt.getBoundingClientRect(), f=document.createElement('div'); f.className='brewFloat'+(cls?' '+cls:''); f.textContent=txt;
+    f.style.left=((r.width?r.left+r.width/2:pr.left+pr.width/2))+'px'; f.style.top=((r.height?r.top:pr.top)-8)+'px'; document.body.appendChild(f); setTimeout(()=>f.remove(),1000); }
+  function reanim(el,cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function scUpdate(dt){
+    if(CAFE.pulsos&&P.brewing&&!P.coffee&&game.state==='play'){
+      SC.reloj+=dt; const ini=CAFE.primero+SC.k*(CAFE.giro+CAFE.pausa);
+      if(SC.reloj>=ini+CAFE.giro){ SC.on=false; SC.hecho=false; SC.k++; }           // terminó la ventana del pulso: el siguiente sale a la hora fija
+      else if(SC.reloj>=ini){ if(!SC.on&&!SC.hecho&&SC.ok<CAFE.max){ SC.on=true; SC.zone=0.3+Math.random()*Math.max(0,0.65-CAFE.zona/100); tone(760,0.05,'sine',0.05);
+          if(!SC.seen){ SC.seen=true; toast('Clic o Espacio cuando la aguja pase por la zona blanca: el café sale '+fmtS(CAFE.bono)+' antes. Si fallas, se reinicia',3.2); } }
+        if(SC.on) SC.t=(SC.reloj-ini)/CAFE.giro; } }
+    SC.flash=Math.max(0,SC.flash-dt);
+    scBox.hidden=!((SC.on&&P.brewing)||SC.flash>0); if(scBox.hidden) return;
+    scZone.setAttribute('d',`M ${scPt(SC.zone)} A 38 38 0 ${CAFE.zona>50?1:0} 1 ${scPt(SC.zone+CAFE.zona/100)}`);
+    scNeedle.setAttribute('transform',`rotate(${(SC.t*360).toFixed(1)})`);
+    scBox.classList.toggle('ok',SC.flash>0&&SC.flashOk); scBox.classList.toggle('bad',SC.flash>0&&!SC.flashOk); }
+  function scTry(){ if(!SC.on||!P.brewing||game.state!=='play') return false; const hit=SC.t>=SC.zone&&SC.t<=SC.zone+CAFE.zona/100; SC.on=false; SC.hecho=true; SC.flash=0.35; SC.flashOk=hit;
+    if(hit){ SC.ok++; const antes=P.brew; P.brew=Math.min(1,P.brew+CAFE.bono/CAFE.tiempo);
+      // la barra muestra el trozo ganado en dorado, salta y aparece −0,2 s
+      const g=hud.bar.querySelector('u'); g.style.left=(antes*100).toFixed(1)+'%'; g.style.width=((P.brew-antes)*100).toFixed(1)+'%'; reanim(g,'fl'); reanim(hud.bar,'gain'); reanim(hud.brewT,'gain');
+      brewFloat('−'+fmtS(CAFE.bono)); tone(880,0.07,'square',0.05); tone(1320,0.1,'square',0.05,0,0.06); }
+    else { // falló: se pierde lo preparado, se quita el pulso y hay que soltar y volver a apretar E
+      SC.flash=0; SC.ok=0; SC.k=0; SC.reloj=0; SC.hecho=false; scBox.hidden=true; P.brew=0; P.brewing=false; P.needE=true; tone(150,0.18,'sawtooth',0.05); tone(110,0.25,'sawtooth',0.04,0,0.1);
+      brewFloat('¡Café reiniciado!','bad'); toast('¡Fallaste! El café se reinició: vuelve a apretar E',2.4); }
+    return true; }
   function setDoor(d,open,fx,fz){
     if(!open&&d.solid&&pointHits([d.solid],P.x,P.z,0.32)){ toast('Sal del marco para cerrar la puerta'); return; }
     d.open=open; if(d.solid){ d.solid.off=open; d.solid.blocks=!open&&!d.glass; }
     if(open){ const nx=Math.sin(d.yaw), nz=Math.cos(d.yaw), side=((fx-d.x)*nx+(fz-d.z)*nz)>=0?1:-1; d.target=side*1.5; } else d.target=0; // abre hacia el lado contrario a quien empuja
     sfx.door();
   }
+  // puertas de emergencia que se cierran solas: esperan a que nadie esté en el marco; cerrada, hay que volver a mantener E
+  // ¿hay alguien parado en el marco? (la puerta abierta no cuenta como sólido: se mide su marco a mano)
+  function marcoOcupado(d){ const so=d.solid, en=(x,z,r)=>so&&Math.hypot(x-clamp(x,so.x0,so.x1),z-clamp(z,so.z0,so.z1))<r; return en(P.x,P.z,0.45)||bosses.some(b=>en(b.x,b.z,0.55)); }
+  function updateExits(dt){ for(const d of doors){ if(!d.ex||!(d.cierra>0)||!d.open) continue; d.openT+=dt; if(d.openT<d.cierra) continue;
+      if(marcoOcupado(d)) continue;
+      setDoor(d,false,P.x,P.z); d.hold=0; d.openT=0; if(Math.hypot(P.x-d.x,P.z-d.z)<12) toast('Se cerró la puerta de emergencia',1.6); } }
   function openExit(d){
-    setDoor(d,true,P.x,P.z); d.hold=1;
+    setDoor(d,true,P.x,P.z); d.hold=1; d.openT=0;
     const nx=Math.sin(d.yaw), nz=Math.cos(d.yaw), side=((P.x-d.x)*nx+(P.z-d.z)*nz)>=0?1:-1, gx=d.x+nx*side*1.1, gz=d.z+nz*side*1.1;
     alarm={t:0,x:d.x,z:d.z,next:0,hi:false};
     let best=null, bl=1e9, bp=null;
     for(const b of bosses){ const path=navPath(b.x,b.z,gx,gz); let len=0, px=b.x, pz=b.z; if(path){ for(const q of path){ len+=Math.hypot(q.x-px,q.z-pz); px=q.x; pz=q.z; } } else len=1e6+Math.hypot(gx-b.x,gz-b.z);
       if(len<bl){ bl=len; best=b; bp=path; } }
-    if(best){ best.route=bp&&bp.length?bp:[{x:gx,z:gz}]; best.goal='alarm'; best.hurry=1.4; best.needReturn=false; if(best.state!=='alert') best.state='walk'; toast('¡Sonó la alarma! '+best.name+' va a revisar la puerta de emergencia',3.2); }
+    if(best){ best.route=bp&&bp.length?bp:[{x:gx,z:gz}]; best.goal='alarm'; best.alarmDoor=d; best.hurry=1.4; best.needReturn=false; if(best.state!=='alert') best.state='walk'; toast('¡Sonó la alarma! '+best.name+' va a revisar la puerta de emergencia',3.2); }
     else toast('¡Sonó la alarma!',2.5);
   }
   // caminos para los jefes: grilla de 0,25 m sobre el plano, A* y luego se recorta en líneas rectas
@@ -1628,11 +1720,18 @@ function createEngine(){
     let target=b.yaw, moving=false;
     if(b.state==='alert'){ target=Math.atan2(b.lx-b.x,b.lz-b.z); if(!b.seeing&&b.lost>1){ b.state='search'; b.t=3; } }
     else if(b.state==='search'){ b.t-=dt; target=Math.atan2(b.lx-b.x,b.lz-b.z)+Math.sin(b.t*2.2)*0.5; if(b.t<=0) b.state='walk'; }
+    else if(b.state==='cierra'){ // mira la puerta, la cierra en cuanto el marco está libre (espera hasta 6 s) y vuelve a su recorrido
+      const d=b.door; target=Math.atan2(d.x-b.x,d.z-b.z); b.t-=dt;
+      if(b.t<=0){ if(!d.open){ b.door=null; b.state='walk'; }
+        else if(!marcoOcupado(d)){ setDoor(d,false,b.x,b.z); d.hold=0; d.openT=0; b.door=null; b.state='search'; b.t=1; b.lx=d.x; b.lz=d.z;
+          if(Math.hypot(P.x-d.x,P.z-d.z)<14) toast(b.name+' cerró la puerta de emergencia',2); }
+        else { b.wait+=dt; if(b.wait>6){ b.door=null; b.state='search'; b.t=2; } } } }
     else if(b.state==='wait'){ const w=b.path[b.i]; b.t-=dt; b.wph+=dt; target=b.base+Math.sin(b.wph*1.1)*(w.sweep||0); if(b.t<=0) nextWP(b); }
     else if(b.needReturn||(b.route&&b.route.length)){
       if(!(b.route&&b.route.length)){ const w=b.path[b.i]; const r=navPath(b.x,b.z,w.x,w.z); b.route=r&&r.length?r:[{x:w.x,z:w.z}]; b.needReturn=false; }
       const w=b.route[0], dx=w.x-b.x, dz=w.z-b.z, d=Math.hypot(dx,dz);
-      if(d<0.06){ b.route.shift(); if(!b.route.length&&b.goal==='alarm'){ b.goal=null; b.hurry=1; b.state='search'; b.t=4.5; b.lx=alarm?alarm.x:b.x; b.lz=alarm?alarm.z:b.z; b.needReturn=true; } }
+      if(d<0.06){ b.route.shift(); if(!b.route.length&&b.goal==='alarm'){ const ad=b.alarmDoor; b.alarmDoor=null; b.goal=null; b.hurry=1; b.lx=alarm?alarm.x:b.x; b.lz=alarm?alarm.z:b.z; b.needReturn=true;
+        if(ad&&ad.jefeCierra&&ad.open){ b.state='cierra'; b.door=ad; b.t=0.6; b.wait=0; b.lx=ad.x; b.lz=ad.z; } else { b.state='search'; b.t=4.5; } } }
       else { const st=Math.min(d,b.speed*(b.hurry||1)*dt); b.x+=dx/d*st; b.z+=dz/d*st; target=Math.atan2(dx,dz); moving=true; } }
     else { const w=b.path[b.i], dx=w.x-b.x, dz=w.z-b.z, d=Math.hypot(dx,dz);
       if(d<0.05){ b.x=w.x; b.z=w.z; const wt=w.w>0?w.w:(b.path.length<2?3:0); if(wt>0){ b.state='wait'; b.t=wt; b.wph=0; b.base=w.yaw; } else nextWP(b); }
@@ -1670,7 +1769,8 @@ function createEngine(){
       if(i===step){ const ts=STEPS[i].targets(); if(ts.length){ const d=Math.min(...ts.map(t=>Math.hypot(t.x-P.x,t.z-P.z))); v=Math.round(d)+' m'; } } setText(sp,'d'+i,v); });
     const it=currentTarget;
     if(it&&game.state==='play'){ hud.prompt.classList.add('show'); hud.prompt.classList.toggle('dim',!it.ready()); setText(hud.ptext,'p',K(it.prompt()||''));
-      const pr=it.progress?it.progress():P.brew, showBar=!!(it.hold&&it.ready()&&pr>0); hud.bar.style.display=showBar?'block':'none'; if(showBar) hud.barI.style.width=(pr*100).toFixed(0)+'%'; }
+      const pr=it.progress?it.progress():P.brew, showBar=!!(it.hold&&it.ready()&&pr>0); hud.bar.style.display=showBar?'block':'none'; if(showBar) hud.barI.style.width=(pr*100).toFixed(1)+'%';
+        const esCafe=showBar&&!it.progress; hud.brewT.style.display=esCafe?'inline-block':'none'; if(esCafe) hud.brewT.textContent=((1-pr)*CAFE.tiempo).toFixed(1).replace('.',',')+' s'; }
     else hud.prompt.classList.remove('show');
   }
   function curStep(){ for(let i=0;i<STEPS.length;i++) if(!STEPS[i].done()) return i; return STEPS.length-1; }
@@ -1691,7 +1791,7 @@ function createEngine(){
         for(const s of f.smoke){ s.t=(s.t+dt*0.25)%1; const u=s.t; s.sp.position.set(s.x+Math.sin(u*6+s.x*3)*0.2*u,1.2+u*1.9,s.z+Math.cos(u*5)*0.15*u); const sc=0.5+u*1.6; s.sp.scale.set(sc,sc,1); s.sp.material.opacity=Math.min(1,u*4)*(1-u)*0.8; } } }
       for(const d of doors){ if(!d.held&&!d.open&&d.hold>0) d.hold=Math.max(0,d.hold-dt*1.5); d.ang+=(d.target-d.ang)*Math.min(1,dt*7); if(d.piv) d.piv.rotation.y=d.ang; if(d.pivs) for(const q of d.pivs) q.p.rotation.y=d.ang*q.s; }
       if(alarm&&game.state==='play'){ alarm.t+=dt; if(alarm.t<8&&alarm.t>=alarm.next){ alarm.hi=!alarm.hi; sfx.siren(alarm.hi); alarm.next=alarm.t+0.45; } document.body.classList.toggle('alarm',alarm.t<8&&Math.floor(alarm.t*2.2)%2===0); } else document.body.classList.remove('alarm');
-      if(game.state==='play'){ updatePlayer(dt); updateBalls(dt); game.time+=dt; if(game.time>=run.next){ rec(); run.next=game.time+0.25; } }
+      if(game.state==='play'){ updatePlayer(dt); updateBalls(dt); updateExits(dt); game.time+=dt; if(game.time>=run.next){ rec(); run.next=game.time+0.25; } }
       if(game.state==='play'||game.state==='menu') for(const b of bosses) updateBoss(b,dt,game.state==='play');
       for(const b of bosses) drawBoss(b,now);
       for(const n of npcs){ const t=now/1000+n.ph, w=n.w;
@@ -1763,7 +1863,10 @@ if(ENV==='dev'||PAGE==='gestor'){ const g=document.createElement('div'); g.id='g
 const rankingOn=!!(SUPA.url&&SUPA.key);
 const dailyCache={};
 async function fetchDaily(fecha){ const k=fecha||'hoy'; if(dailyCache[k]) return dailyCache[k];
-  const dd=await supa('rpc/obtener_daily_e',{method:'POST',body:JSON.stringify(fecha?{p_entorno:ENV,p_fecha:fecha}:{p_entorno:ENV})}); if(!dd||!dd.config) return null;
+  const q=()=>supa('rpc/obtener_daily_e',{method:'POST',body:JSON.stringify(fecha?{p_entorno:ENV,p_fecha:fecha}:{p_entorno:ENV})});
+  let dd; try{ dd=await q(); }catch(e){ if(!/reservado/i.test(e.server||'')) throw e; // dev adelantado: el daily de mañana es solo para el gestor
+    const k=window.prompt('Dev muestra el daily de mañana. Para verlo escribe la clave del gestor:'); if(!k||!k.trim()) return null; try{ sessionStorage.setItem('cafecito-gk',k.trim()); }catch(_){} dd=await q(); }
+  if(!dd||!dd.config) return null;
   const mm=dailyMapFrom(dd), r={fecha:dd.fecha,dd,name:(mm&&mm.name)||DAILY_PFX+dd.fecha}; dailyCache[k]=r; dailyCache[dd.fecha]=r; return r; }
 async function loadDaily(){ try{ DAILY=await fetchDaily(null); }catch(e){ console.error(e); DAILY=null; } if(PAGE==='daily'&&!document.body.classList.contains('playing')){ try{ dailyMenu(); }catch(e){ console.error(e); } } }
 if(rankingOn&&PAGE!=='juego') setTimeout(loadDaily,0);
@@ -1808,10 +1911,12 @@ async function cloudSave(id,map){
   const say=t=>{ E.cloudState=t; if(E.id===id&&document.body.classList.contains('editing')) $('eSave').textContent=t; };
   if(cloudBusy) return; cloudBusy=true;
   while(cloudNext){ const job=cloudNext; cloudNext=null; say('Guardando en la nube…');
-    try{ if(ENV==='prod') await dailyRpc('guardar_mapa_prod',{p_id:job.id,p_doc:job.map});
-      else await supa('mapas_dev?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:job.id,doc:job.map})});
+    try{ // guardar en la nube exige la clave del gestor en ambos ambientes (la base ya no acepta escrituras directas)
+      if(!DKEY){ const k=window.prompt('Para guardar la etapa en la nube escribe la clave del gestor:'); if(!k||!k.trim()) throw Object.assign(new Error('sin clave'),{sinClave:true}); DKEY=k.trim(); }
+      await dailyRpc(ENV==='prod'?'guardar_mapa_prod':'guardar_mapa_dev',{p_id:job.id,p_doc:Object.assign({},job.map,{grid:gridOf(job.map)})});
       try{ localStorage.removeItem('cafecito-dev-pend-'+job.id); }catch(e){} say('Guardado en la nube'); }
-    catch(e){ console.error(e); try{ localStorage.setItem('cafecito-dev-pend-'+job.id,JSON.stringify(job.map)); }catch(err){} say('Sin conexión: quedó en este navegador y se sube al volver'); } }
+    catch(e){ console.error(e); try{ localStorage.setItem('cafecito-dev-pend-'+job.id,JSON.stringify(job.map)); }catch(err){}
+      say(e.sinClave?'Sin la clave del gestor: quedó solo en este navegador':/Clave/i.test(e.server||e.message||'')?'Clave incorrecta: quedó solo en este navegador':'Sin conexión: quedó en este navegador y se sube al volver'); } }
   cloudBusy=false; }
 async function cloudLoad(){
   let rows=[]; try{ rows=await supa(MAPAS_TABLA()+'?select=id,doc,actualizado')||[]; }catch(e){ console.error(e); }
@@ -1823,7 +1928,8 @@ async function cloudLoad(){
   else if(!document.body.classList.contains('playing')) showMenu();
 }
 async function supa(path,opts){
-  const o=opts||{}; const r=await fetch(SUPA.url+'/rest/v1/'+path,{method:o.method||'GET',body:o.body,headers:Object.assign({apikey:SUPA.key,'Content-Type':'application/json'},o.headers||{})});
+  const o=opts||{}; let gk=''; try{ gk=(typeof DKEY!=='undefined'&&DKEY)||sessionStorage.getItem('cafecito-gk')||''; }catch(e){} // en dev, la clave del gestor abre los dailys que aún no llegan
+  const r=await fetch(SUPA.url+'/rest/v1/'+path,{method:o.method||'GET',body:o.body,headers:Object.assign({apikey:SUPA.key,'Content-Type':'application/json'},gk&&ENV==='dev'?{'x-gestor':gk}:{},o.headers||{})});
   if(!r.ok){ let m=''; try{ m=(await r.json()).message||''; }catch(e){} const err=new Error('HTTP '+r.status+' '+m); err.status=r.status; err.server=m; throw err; }
   const txt=await r.text(); return txt?JSON.parse(txt):null;
 }
@@ -1929,7 +2035,7 @@ $('aTabIn').addEventListener('click',()=>aSetMode('in')); $('aTabNew').addEventL
 $('nOk').addEventListener('click',async()=>{ const n=$('nName').value.trim(), p1=$('aPass').value, p2=$('aPass2').value, msg=t=>$('nMsg').textContent=t;
   if(aMode!=='temp'&&!n){ msg('Escribe tu nombre de usuario.'); $('nName').focus(); return; }
   if(!p1){ msg('Escribe la contraseña.'); $('aPass').focus(); return; }
-  if(aMode!=='in'){ if(p1.length<4){ msg('La contraseña debe tener al menos 4 caracteres.'); return; } if(p1!==p2){ msg('Las contraseñas no coinciden.'); $('aPass2').focus(); return; } }
+  if(aMode!=='in'){ if(p1.length<6){ msg('La contraseña debe tener al menos 6 caracteres.'); return; } if(p1!==p2){ msg('Las contraseñas no coinciden.'); $('aPass2').focus(); return; } }
   $('nOk').disabled=true; msg('Un momento…');
   try{ let r;
     if(aMode==='temp'){ r=await rpcU('cambiar_clave',{p_token:myToken,p_nueva:p1}); if(r&&r.ok) setSession(myToken,myName,false); }
@@ -2137,7 +2243,7 @@ function refreshEditorUI(){
   const st=$('eStatus'); st.className='badge'+(E.meta.status==='afinado'?' afinado':E.meta.status==='para-afinar'?' para':'');
   st.textContent=isBuiltin(E.id)?(cloudEdit()?(ENV==='prod'?'Oficial · prod':'Oficial · dev'):'Original'):E.meta.status==='afinado'?'Afinado por Claude':E.meta.status==='para-afinar'?'Para afinar':'Borrador';
   $('eNotes').value=E.meta.notas||''; $('claudeNote').hidden=!E.meta.notaClaude; $('claudeNoteText').textContent=E.meta.notaClaude||'';
-  $('eW').value=E.map.size.w; $('eD').value=E.map.size.d;
+  $('eW').value=E.map.size.w; $('eD').value=E.map.size.d; cafeUI();
   $('ePlay').disabled=!engine; if(!engine) $('ePlay').title='El juego 3D no está disponible en este navegador';
   $('eUndo').disabled=!E.undo.length; $('eRedo').disabled=!E.redo.length;
   if(isBuiltin(E.id)) $('eSave').textContent=cloudEdit()?(E.cloudState||'Etapa oficial de '+ENV+' · se guarda en la nube'):'Al editar se crea tu copia';
@@ -2189,12 +2295,25 @@ $('eDailyBtn').addEventListener('click',openDailyCal);
 $('dClose').addEventListener('click',()=>{ $('dailyCal').hidden=true; });
 $('dPrev').addEventListener('click',()=>{ DCAL.m--; if(DCAL.m<0){ DCAL.m=11; DCAL.y--; } renderCal(); });
 $('dNext').addEventListener('click',()=>{ DCAL.m++; if(DCAL.m>11){ DCAL.m=0; DCAL.y++; } renderCal(); });
-function gShow(w){ $('gHome').hidden=!w; for(const [id,k] of [['gLogin','login'],['gMenu','menu'],['gUsers','users'],['gCfg','cfg']]) $(id).hidden=w!==k; if(w==='login'){ $('gKey').value=''; $('gMsg').textContent=''; setTimeout(()=>$('gKey').focus(),50); } }
+function gShow(w){ $('gHome').hidden=!w; for(const [id,k] of [['gLogin','login'],['gMenu','menu'],['gUsers','users'],['gCfg','cfg'],['gPass','pass']]) $(id).hidden=w!==k; if(w==='login'){ $('gKey').value=''; $('gMsg').textContent=''; setTimeout(()=>$('gKey').focus(),50); } }
 $('gKeyOk').addEventListener('click',async()=>{ const k=$('gKey').value.trim(); if(!k) return; $('gMsg').textContent='Revisando…';
   try{ await supa('rpc/listar_usuarios',{method:'POST',body:JSON.stringify({p_clave:k})}); DKEY=k; gShow('menu'); }catch(e){ $('gMsg').textContent=/Clave/i.test(e.server||'')?'Contraseña incorrecta.':netMsg(e); } });
 $('gKey').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') $('gKeyOk').click(); });
 $('gOut').addEventListener('click',e=>{ e.preventDefault(); DKEY=''; $('dailyCal').hidden=true; gShow('login'); });
 $('gGoDaily').addEventListener('click',()=>{ gShow(null); openDailyCal(); });
+$('gGoPass').addEventListener('click',()=>{ $('gP1').value=''; $('gP2').value=''; $('gPMsg').textContent=''; gShow('pass'); setTimeout(()=>$('gP1').focus(),50); });
+$('gPBack').addEventListener('click',()=>gShow('menu'));
+const GPW='abeja agua ancla antena arbol arena avion azul balde banco barco barril bigote bocina bosque bota botella brazo brocha burro cable cactus cafe caja calle cama camello campo canal canoa canto caracol carta casa cebolla cereza cerro chaleco cielo cinta ciruela clavo cobre codo cohete collar cometa conejo copa corcho cuchara cuerda cuervo dedo delfin diente disco dragon ducha duende eco elote enano escalera escoba espejo esquina estrella faro farol fideo flauta foca fogata fresa fuego gallo ganso gato gaviota globo gorro granja grillo guante guitarra hamaca helado hielo hilo hongo hormiga horno hueso humo iglu iman isla jabon jardin jarra jaula jirafa juego kiwi koala ladrillo lago lampara lana lapiz laurel leche lechuga leon libro limon llave lobo loro luna madera maleta mango manzana mapa mar martillo mesa miel mochila molino moneda mono moto muela naranja nariz nido niebla nogal nube nuez ola olivo oreja oro oso oveja paja palmera paloma palta pan panal pantalla papaya papel pastel pato pepino pera perla perro piano pincel pinguino pino pipa pizarra plancha plato pluma polvo poncho pozo puente pulga pulpo queso radio rana raton rayo regla reloj remo rio roca rodilla rosa rueda sal salmon salsa sandia sapo seda semilla sierra silla sobre sol sombra sopa tambor taza techo tela tetera tigre tijera tomate toro torta tortuga tren trigo trompo tubo tuerca tunel uva vaca vela ventana verde viento vino violin volcan yate yeso yogur zapato zorro'.split(' ');
+$('gPGen').addEventListener('click',()=>{ const r=new Uint32Array(7); crypto.getRandomValues(r); // se genera en este navegador: no se envía a nadie hasta que aprietas Guardar
+  const w=[...r.slice(0,6)].map(x=>GPW[x%GPW.length]); const pw=w.join('-')+'-'+(r[6]%90+10);
+  $('gP1').value=pw; $('gP2').value=pw; $('gPShow').textContent=pw; $('gPMsg').textContent='Anótala o guárdala en tu gestor de contraseñas antes de guardar.'; });
+for(const id of ['gP1','gP2']) $(id).addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') $('gPOk').click(); });
+$('gPOk').addEventListener('click',async()=>{ const n=$('gP1').value, m=$('gP2').value, msg=$('gPMsg');
+  if(n.length<16){ msg.textContent='Debe tener al menos 16 caracteres.'; return; } if(n!==m){ msg.textContent='No coinciden.'; return; }
+  msg.textContent='Guardando…'; $('gPOk').disabled=true;
+  try{ const r=await dailyRpc('cambiar_clave_gestor',{p_nueva:n}); if(r&&r.ok){ DKEY=n; $('gP1').value=''; $('gP2').value=''; $('gPShow').textContent=''; msg.textContent='Listo: la contraseña quedó cambiada.'; } else msg.textContent=(r&&r.error)||'No se pudo cambiar.'; }
+  catch(e){ msg.textContent=/Clave/i.test(e.server||'')?'Tu sesión del gestor expiró: entra de nuevo.':netMsg(e); }
+  finally{ $('gPOk').disabled=false; } });
 $('dHome').addEventListener('click',()=>{ if(typeof flushSave==='function') flushSave(); $('dailyCal').hidden=true; gShow('menu'); });
 $('gUBack').addEventListener('click',()=>gShow('menu'));
 // ---- Horarios y puntos
@@ -2235,7 +2354,7 @@ function gURender(){ const f=$('gUFilter').value.trim().toLowerCase(), tb=$('gUB
     const st=td(u.temporal?'Clave temporal':(u.sesiones>0?'Con sesión':'Sin sesión')); if(u.temporal) st.className='tmp';
     const box=document.createElement('div'); box.className='rst'; const inp=document.createElement('input'); inp.placeholder='Clave temporal'; inp.maxLength=40; const b=document.createElement('button'); b.className='sm ghost'; b.textContent='Resetear';
     inp.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') b.click(); });
-    b.addEventListener('click',async()=>{ const t=inp.value.trim(); if(t.length<4){ $('gUMsg').textContent='La clave temporal debe tener al menos 4 caracteres.'; inp.focus(); return; }
+    b.addEventListener('click',async()=>{ const t=inp.value.trim(); if(t.length<6){ $('gUMsg').textContent='La clave temporal debe tener al menos 6 caracteres.'; inp.focus(); return; }
       try{ const r=await dailyRpc('resetear_clave',{p_nombre:u.nombre,p_temporal:t}); $('gUMsg').textContent=r&&r.ok?`Listo: ${u.nombre} ahora entra con «${t}» y se le pedirá crear una contraseña nueva.`:(r&&r.error)||'No se pudo.'; if(r&&r.ok) gULoad(); }catch(e){ $('gUMsg').textContent=netMsg(e); } });
     box.append(inp,b); td(box); tb.append(tr); }
   if(!list.length){ const tr=document.createElement('tr'), c=document.createElement('td'); c.colSpan=5; c.textContent=GU.length?'Nadie coincide con la búsqueda.':'Todavía no hay usuarios.'; tr.append(c); tb.append(tr); } }
@@ -2253,7 +2372,7 @@ function enterDaily(f){ flushSave(); let cfg=DCAL.list.get(f), from=null;
   E.meta={name:DAILY_PFX+f,status:'original',notas:'',notaClaude:'',by:'daniel',parent:''};
   $('dailyCal').hidden=true; setTool('sel'); recompute(); refreshEditorUI(); resizeCanvas(); fit(); E.fitted=cw>=10; draw();
   toast(cfg?'Daily del '+f+'. Lo que cambies se guarda solo para ese día.':from?'Día nuevo: parte como copia del '+from+'. Lo que cambies se guarda para el '+f+'.':'Día nuevo: parte como la Etapa 3. Lo que cambies se guarda para el '+f+'.',4); }
-function saveDailyNow(){ const d=E.daily; if(!d) return; const map=clone(E.map); map.name=DAILY_PFX+d.fecha; map.obj.desk={x:map.start.x,z:map.start.z,r:map.start.r}; const cfg={map,cafetera:Math.min(d.cafetera,map.obj.machines.length-1)};
+function saveDailyNow(){ const d=E.daily; if(!d) return; const map=clone(E.map); map.name=DAILY_PFX+d.fecha; map.obj.desk={x:map.start.x,z:map.start.z,r:map.start.r}; const cfg={map,cafetera:Math.min(d.cafetera,map.obj.machines.length-1),grid:gridOf(map)};
   const say=t=>{ E.dailyState=t; if(E.daily===d) $('eSave').textContent=t; }; say('Guardando el daily…');
   dailyRpc('guardar_daily',{p_fecha:d.fecha,p_config:cfg}).then(()=>{ DCAL.list.set(d.fecha,cfg); d.nuevo=false; delete dailyCache[d.fecha]; delete dailyCache.hoy; if(!DAILY||DAILY.fecha===d.fecha||d.fecha===hoyCL()){ DAILY=null; loadDaily(); } say('Daily guardado'); })
     .catch(e=>{ say(/Clave/i.test(e.server||'')?'Clave incorrecta: abre «Daily» y escríbela de nuevo':'No se pudo guardar el daily: '+netMsg(e)); }); }
@@ -2338,6 +2457,22 @@ $('eUndo').addEventListener('click',undo); $('eRedo').addEventListener('click',r
 $('eName').addEventListener('input',()=>{ if(isBuiltin(E.id)) return; E.meta.name=$('eName').value.slice(0,40)||'Sin nombre'; scheduleSave(); });
 $('eName').addEventListener('change',()=>{ flushSave(); fillMapSelect($('eMap'),E.id,true); });
 $('eNotes').addEventListener('input',()=>{ if(isBuiltin(E.id)){ snapshot(); } E.meta.notas=$('eNotes').value.slice(0,1200); scheduleSave(); });
+const CAFE_UI={eCafeT:'tiempo',eCafeB:'bono',eCafeM:'max',eCafeZ:'zona',eCafeG:'giro',eCafeS:'pausa',eCafeI:'primero'};
+function cafeUI(){ const c=cafeLimpio(E.map.obj.cafe); for(const [id,k] of Object.entries(CAFE_UI)){ $(id).value=c[k]; if(id!=='eCafeT') $(id).disabled=!c.pulsos; } $('eCafeP').checked=c.pulsos;
+  // cuándo aparece cada pulso y cuántos alcanzan a salir si aciertas todos (cada acierto acorta el café)
+  let info=''; if(c.pulsos){ const per=c.giro+c.pausa, ts=[]; let fin=c.tiempo, n=0; for(let k=0;k<c.max;k++){ const t0=c.primero+k*per; if(t0>=fin-0.05) break; ts.push(t0.toFixed(2).replace('.',',')); n++; fin-=c.bono; }
+    info='Pulsos a los '+(ts.join(' · ')||'—')+' s. Acertando todo salen '+n+' de '+c.max+': el café queda en '+String(Math.round((c.tiempo-n*c.bono)*100)/100).replace('.',',')+' s.'; }
+  $('eCafeInfo').textContent=info;
+  $('eCafeRes').textContent=fmtSeg(c.tiempo)+' de café · '+(c.pulsos?'minijuego activo (−'+fmtSeg(c.bono)+' × '+c.max+')':'sin minijuego'); }
+const fmtSeg=v=>String(Math.round(v*100)/100).replace('.',',')+' s';
+$('eCafeOpen').addEventListener('click',()=>{ cafeUI(); $('cafeModal').classList.add('show'); setTimeout(()=>$('eCafeT').focus(),30); });
+$('eCafeOk').addEventListener('click',()=>$('cafeModal').classList.remove('show'));
+$('cafeModal').addEventListener('click',e=>{ if(e.target.id==='cafeModal') $('cafeModal').classList.remove('show'); });
+$('cafeModal').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Escape') $('cafeModal').classList.remove('show'); });
+function cafeSet(){ const c={pulsos:$('eCafeP').checked}; for(const [id,k] of Object.entries(CAFE_UI)) c[k]=Number($(id).value); const l=cafeLimpio(c); snapshot();
+  if(cafeEsDef(l)) delete E.map.obj.cafe; else E.map.obj.cafe=l; cafeUI(); changed(); }
+for(const id of ['eCafeP',...Object.keys(CAFE_UI)]) $(id).addEventListener('change',cafeSet);
+for(const id of Object.keys(CAFE_UI)) $(id).addEventListener('keydown',e=>e.stopPropagation());
 for(const [id,k] of [['eW','w'],['eD','d']]) $(id).addEventListener('change',()=>{ const v=Math.round(num($(id).value,E.map.size[k],k==='w'?16:12,60)/2)*2; snapshot(); E.map.size[k]=v; $(id).value=v; changed(); fit(); });
 $('eNew').addEventListener('click',()=>{ flushSave(); const id=newId(); const m={v:1,name:'Mapa nuevo',size:{w:28,d:20},start:{x:-11,z:7,r:0},obj:{capsule:{x:-11,z:-7,r:90},machines:[{x:11,z:-7,r:270}],desk:{x:-11,z:5.5,r:180}},items:[],bosses:[]};
   persist(id,{name:'Mapa nuevo',status:'borrador',notas:'',notaClaude:'',by:'daniel',parent:'',updated:new Date().toISOString(),map:m},s=>{ $('eSave').textContent=s; }); loadIntoEditor(id); toast('Mapa en blanco listo. Empieza por los muros.'); });
@@ -2540,7 +2675,13 @@ function buildPanel(){
       sec.append(el('label',{class:'f'},['Texto',inp])); }
     if(o.t==='salida'){ const inp=el('input',{type:'number',min:'0.5',max:'30',step:'0.5',value:String(o.tiempo||2)});
       inp.addEventListener('change',()=>{ const v=Math.round(Math.min(30,Math.max(0.5,Number(inp.value)||2))*10)/10; inp.value=v; snapshot(); if(v===2) delete o.tiempo; else o.tiempo=v; changed(); });
-      sec.append(el('label',{class:'f'},['Segundos para abrirla (mantener E)',inp])); }
+      sec.append(el('label',{class:'f'},['Segundos para abrirla (mantener E)',inp]));
+      const ic=el('input',{type:'number',min:'0',max:'120',step:'0.5',value:String(o.cierra||0)});
+      ic.addEventListener('change',()=>{ let v=Math.round(Math.min(120,Math.max(0,Number(ic.value)||0))*10)/10; if(v>0&&v<1) v=1; ic.value=v; snapshot(); if(v>0) o.cierra=v; else delete o.cierra; changed(); });
+      sec.append(el('label',{class:'f'},['Se cierra sola tras (segundos, 0 = nunca)',ic]));
+      const jc=el('input',{type:'checkbox'}); jc.checked=o.jefeCierra===true;
+      jc.addEventListener('change',()=>{ snapshot(); if(jc.checked) o.jefeCierra=true; else delete o.jefeCierra; changed(); });
+      sec.append(el('label',{class:'chk',style:'margin:6px 0'},[jc,' El jefe que revisa la alarma la cierra y vuelve a su recorrido'])); }
     if(o.t==='puerta_real'||o.t==='salida'||o.t==='puerta_vidrio'){ const cb=el('input',{type:'checkbox'}); cb.checked=!!o.abierta;
       cb.addEventListener('change',()=>{ snapshot(); if(cb.checked) o.abierta=true; else delete o.abierta; changed(); });
       sec.append(el('label',{class:'chk',style:'margin:6px 0'},[cb,o.t==='salida'?' Empieza abierta (sin alarma)':' Empieza abierta'])); }
@@ -2713,7 +2854,7 @@ if(PAGE==='daily'){ document.body.classList.add('page-daily'); document.title='D
 if(PAGE==='gestor'){ document.body.classList.add('page-gestor'); document.title='Gestor del daily · '+document.title.replace('[DEV] ','');
   if(!EDITOR_ON){ $('dailyHead').hidden=false; showScreen('menu'); $('menu').querySelector('.card').innerHTML='<h2 class="big">Gestor del daily</h2><p class="brief">El gestor funciona en el ambiente de pruebas: <a href="https://dev.operacion-cafecito.pages.dev/gestor" style="color:#ffcf3f">dev.operacion-cafecito.pages.dev/gestor</a></p>'; }
   else setTimeout(()=>{ openEditor('etapa3'); $('eBack').textContent='← Calendario'; $('dHome').hidden=false; gShow('login'); },0); }
-window.__cafe={engine,E,layout,validate,sanitizeMap,ORIGINAL,ETAPA2,ETAPA3,Store,openEditor,loadIntoEditor,geo:{pointHits,segBlocked,rayLen,lineSnap}};
+window.__cafe={engine,E,layout,validate,sanitizeMap,gridOf,ORIGINAL,ETAPA2,ETAPA3,Store,openEditor,loadIntoEditor,geo:{pointHits,segBlocked,rayLen,lineSnap}};
 })();
 
 /* música del menú: "Bossa del ascensor" (composición propia) en bucle mientras estás en el menú o el ranking; se corta al jugar o al abrir el editor.
