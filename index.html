@@ -1349,6 +1349,43 @@ function createEngine(){
   const markerGeo=new THREE.OctahedronGeometry(0.16,0), markerMat=new THREE.MeshBasicMaterial({color:0xffcf3f,depthTest:false,transparent:true,opacity:0.95});
   const markers=[0,1,2,3,4,5].map(()=>{ const m=new THREE.Mesh(markerGeo,markerMat); m.renderOrder=20; m.scale.y=1.4; m.visible=false; scene.add(m); return m; });
 
+  /* rendimiento: fusiona todo lo que no se mueve en unas pocas mallas (una por material y tipo de sombra).
+     Pasa de miles de órdenes de dibujo por cuadro a unas decenas. Quedan aparte: jefes, gente, NPC, pelotas, puertas, fuego, luces de cafetera y vidrios. */
+  function batchStatic(){ if(!root) return;
+    const dyn=new Set(), add=o=>{ if(o) dyn.add(o); };
+    bosses.forEach(b=>add(b.g)); workers.forEach(w=>add(w.g)); npcs.forEach(n=>add(n.w&&n.w.g)); balls.forEach(b=>add(b.m));
+    fires.forEach(f=>{ add(f.glow); add(f.glow&&f.glow.parent); add(f.light); });
+    doors.forEach(d=>{ add(d.piv); (d.pivs||[]).forEach(add); }); machineLeds.forEach(add);
+    root.updateMatrixWorld(true);
+    const grupos=new Map();
+    (function walk(o){ if(dyn.has(o)) return; for(const c of o.children) walk(c);
+      if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||Array.isArray(o.material)||!o.visible||o.renderOrder) return;
+      const mt=o.material, g=o.geometry; if(!mt||mt.transparent||!g||!g.isBufferGeometry) return; // con un solo material, los grupos de caras (cajas, cilindros) no importan
+      const sig=Object.keys(g.attributes).sort().join(','); if(sig!=='normal,position,uv'&&sig!=='normal,position') return;
+      if(g.attributes.position.isInterleavedBufferAttribute||g.attributes.normal.isInterleavedBufferAttribute) return;
+      const k=mt.uuid+'|'+o.castShadow+'|'+o.receiveShadow+'|'+sig;
+      let G=grupos.get(k); if(!G){ G={mt,cs:o.castShadow,rs:o.receiveShadow,uv:sig.includes('uv'),list:[]}; grupos.set(k,G); } G.list.push(o); })(root);
+    const v=new THREE.Vector3(), nm=new THREE.Matrix3(); let antes=0, despues=0;
+    for(const G of grupos.values()){ antes+=G.list.length; if(G.list.length<2){ despues+=G.list.length; continue; }
+      let nv=0, ni=0; for(const o of G.list){ const g=o.geometry; nv+=g.attributes.position.count; ni+=g.index?g.index.count:g.attributes.position.count; }
+      const pos=new Float32Array(nv*3), nor=new Float32Array(nv*3), uv=G.uv?new Float32Array(nv*2):null, idx=new Uint32Array(ni); let vo=0, io=0;
+      for(const o of G.list){ const g=o.geometry, P=g.attributes.position, N=g.attributes.normal, U=g.attributes.uv, m=o.matrixWorld, flip=m.determinant()<0; nm.getNormalMatrix(m);
+        for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(m); pos[(vo+i)*3]=v.x; pos[(vo+i)*3+1]=v.y; pos[(vo+i)*3+2]=v.z;
+          v.fromBufferAttribute(N,i).applyMatrix3(nm).normalize(); nor[(vo+i)*3]=v.x; nor[(vo+i)*3+1]=v.y; nor[(vo+i)*3+2]=v.z;
+          if(uv){ uv[(vo+i)*2]=U.getX(i); uv[(vo+i)*2+1]=U.getY(i); } }
+        const n=g.index?g.index.count:P.count;
+        for(let t=0;t<n;t+=3){ const a=g.index?g.index.getX(t):t, b=g.index?g.index.getX(t+1):t+1, c=g.index?g.index.getX(t+2):t+2;
+          idx[io++]=vo+a; if(flip){ idx[io++]=vo+c; idx[io++]=vo+b; } else { idx[io++]=vo+b; idx[io++]=vo+c; } }
+        vo+=P.count; o.parent.remove(o); }
+      const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('normal',new THREE.BufferAttribute(nor,3)); if(uv) geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+      geo.setIndex(new THREE.BufferAttribute(idx,1)); geo.computeBoundingSphere();
+      const mm=new THREE.Mesh(geo,G.mt); mm.castShadow=G.cs; mm.receiveShadow=G.rs; mm.matrixAutoUpdate=false; root.add(mm); despues++; }
+    workers.forEach(w=>w.g.traverse(o=>{ if(o.isMesh) o.castShadow=false; })); // la gente sentada casi no proyecta sombra visible bajo el escritorio
+    root.updateMatrixWorld(true);
+    // desglose de lo que queda por dibujar (diagnóstico de rendimiento)
+    const cuenta={}; let tot=0; const cat=o=>{ for(let p=o;p;p=p.parent){ if(bosses.some(b=>b.g===p)) return 'jefes'; if(workers.some(w=>w.g===p)) return 'gente sentada'; if(npcs.some(n=>n.w&&n.w.g===p)) return 'npc'; if(doors.some(d=>d.piv===p||(d.pivs||[]).includes(p))) return 'puertas'; } return 'resto'; };
+    root.traverse(o=>{ if(o.isMesh||o.isSprite||o.isPoints||o.isLine){ tot++; const k=cat(o)+(o.isMesh?(o.material&&o.material.transparent?' (transparente)':''):' ('+o.type+')'); cuenta[k]=(cuenta[k]||0)+1; } });
+    return {antes,despues,objetos:tot,cuenta,personas:{jefes:bosses.length,sentados:workers.length,npc:npcs.length}}; }
   function clearLevel(){ if(!root) return; scene.remove(root);
     root.traverse(o=>{ if(o.geometry&&!shared.has(o.geometry)) o.geometry.dispose(); const m=o.material; if(m&&m.userData&&m.userData.own){ if(m.map&&!m.userData.keepMap) m.map.dispose(); m.dispose(); } });
     root=null; }
@@ -1413,7 +1450,7 @@ function createEngine(){
       d.innerHTML='<svg viewBox="0 0 30 30" width="30" height="30"><path d="M4 22 15 8l11 14" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'; hud.ind.appendChild(d); return d; });
     if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ for(const s of signs){ s.draw(); s.t.needsUpdate=true; } }).catch(()=>{});
   }
-  function load(map,key,name){ const js=JSON.stringify(map); if(js!==levelJSON){ buildLevel(map); levelJSON=js; } levelKey=key; current.key=key; current.name=name||map.name||''; resetLevel(); }
+  function load(map,key,name){ const js=JSON.stringify(map); if(js!==levelJSON){ buildLevel(map); try{ window.__lote=batchStatic(); }catch(e){ console.error('batchStatic',e); window.__lote={error:String(e)}; } levelJSON=js; } levelKey=key; current.key=key; current.name=name||map.name||''; resetLevel(); }
 
   /* vista en primera persona */
   const vmScene=new THREE.Scene(), vmCam=new THREE.PerspectiveCamera(55,1,0.01,10);
@@ -1956,7 +1993,7 @@ async function cloudLoad(){
 }
 /* versión del juego: en cada actualización de prod se sube CLIENTE_REV y el número de /version.txt.
    Si la página abierta es más antigua, se recarga sola apenas el jugador está en el menú (en medio de una partida avisa y espera). */
-const CLIENTE_REV=2;
+const CLIENTE_REV=3;
 let versionNueva=false;
 function versionAplicar(){ if(!versionNueva) return; const b=document.body.classList, enMenu=$('menu').classList.contains('show')&&!b.contains('playing')&&!b.contains('editing');
   if(enMenu){ location.reload(); return; }
