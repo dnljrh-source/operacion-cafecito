@@ -43,8 +43,19 @@ body.playing #hud{opacity:1}
 #prompt.dim{font-weight:400;color:var(--muted)}
 #prompt b{overflow:hidden;text-overflow:ellipsis}
 kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 7px;border-radius:7px;background:#fff;color:#1b1f27;font:600 14px Rubik,sans-serif;box-shadow:0 3px 0 #9aa3b0}
-#bar{width:110px;height:8px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden;display:none}
+#bar{position:relative;width:150px;height:11px;border-radius:6px;background:rgba(255,255,255,.2);overflow:hidden;display:none}
 #bar i{display:block;height:100%;width:0;background:var(--accent)}
+#bar u{position:absolute;top:0;bottom:0;left:0;width:0;background:#ffe27a;box-shadow:0 0 10px 2px #ffd54a;opacity:0}
+#bar u.fl{animation:barGanado .8s ease-out}
+@keyframes barGanado{0%{opacity:1;background:#fff}30%{opacity:1;background:#ffd54a}100%{opacity:0}}
+#bar.gain{animation:barSalto .45s ease-out}
+@keyframes barSalto{0%{transform:scale(1.3,1.6);box-shadow:0 0 22px 6px rgba(255,213,74,.95)}100%{transform:none;box-shadow:none}}
+#brewT{display:none;min-width:44px;font-variant-numeric:tabular-nums;color:#fff}
+#brewT.gain{animation:segGanado .6s ease-out}
+@keyframes segGanado{0%{color:#ffd54a;transform:scale(1.45)}100%{color:#fff;transform:none}}
+.brewFloat{position:fixed;transform:translateX(-50%);font:800 24px Rubik,sans-serif;color:#ffd54a;text-shadow:0 2px 6px rgba(0,0,0,.8);pointer-events:none;z-index:8;animation:brewSube .95s ease-out forwards}
+.brewFloat.bad{color:#ff6b5e;font-size:20px}
+@keyframes brewSube{0%{opacity:0;transform:translate(-50%,8px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.25)}100%{opacity:0;transform:translate(-50%,-56px) scale(1)}}
 #status{position:absolute;left:16px;bottom:16px;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 32px)}
 .chip{background:var(--panel);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;white-space:nowrap}
 .chip.off{opacity:.45;font-weight:400}
@@ -295,7 +306,7 @@ body.touch #status{left:50%;transform:translateX(-50%);bottom:46px;right:auto;ma
   <div id="timer" class="panel">00:00</div>
   <div id="cross"></div>
   <div id="ind"></div>
-  <div id="prompt" class="panel"><kbd>E</kbd><svg viewBox="0 0 24 24" class="ic"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-1.5v-6a1.5 1.5 0 0 1 3 0V12m0-5.5a1.5 1.5 0 0 1 3 0V12m0-3a1.5 1.5 0 0 1 3 0v5.5a7 7 0 0 1-7 7h-1.2a7 7 0 0 1-5.6-2.8L3.6 15a1.6 1.6 0 0 1 2.5-2L8 15"/></svg><b id="ptext"></b><div id="bar"><i></i></div></div>
+  <div id="prompt" class="panel"><kbd>E</kbd><svg viewBox="0 0 24 24" class="ic"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-1.5v-6a1.5 1.5 0 0 1 3 0V12m0-5.5a1.5 1.5 0 0 1 3 0V12m0-3a1.5 1.5 0 0 1 3 0v5.5a7 7 0 0 1-7 7h-1.2a7 7 0 0 1-5.6-2.8L3.6 15a1.6 1.6 0 0 1 2.5-2L8 15"/></svg><b id="ptext"></b><div id="bar"><i></i><u></u></div><span id="brewT"></span></div>
   <div id="status"><div id="cPost" class="chip">De pie</div><div id="cCap" class="chip off">Cápsula</div><div id="cMug" class="chip">Taza vacía</div></div>
   <div id="hint">Mantén apretado el botón del mouse y arrastra para mirar. Flechas ← → también giran.</div>
 </div>
@@ -1407,7 +1418,7 @@ function createEngine(){
     siren(hi){ tone(hi?980:700,0.42,'square',0.045,hi?-120:160); }};
 
   /* HUD */
-  const hud={fill:$('fill'),seen:$('seen'),timer:$('timer'),prompt:$('prompt'),ptext:$('ptext'),bar:$('bar'),barI:$('bar').firstElementChild,vig:$('vig'),post:$('cPost'),cap:$('cCap'),mug:$('cMug'),pupil:$('pupil'),obj:[$('o0'),$('o1'),$('o2')],ind:$('ind')};
+  const hud={fill:$('fill'),seen:$('seen'),timer:$('timer'),prompt:$('prompt'),ptext:$('ptext'),bar:$('bar'),barI:$('bar').firstElementChild,brewT:$('brewT'),vig:$('vig'),post:$('cPost'),cap:$('cCap'),mug:$('cMug'),pupil:$('pupil'),obj:[$('o0'),$('o1'),$('o2')],ind:$('ind')};
   let arrows=[];
   const cache={}; function setText(el,key,v){ if(cache[key]!==v){ cache[key]=v; el.textContent=v; } }
 
@@ -1550,31 +1561,40 @@ function createEngine(){
       if(P.brew>=1){ P.coffee=true; P.capsule=false; rec(); sfx.done(); toast('¡Café listo! Vuelve a tu escritorio, sin correr.'); } }
     scUpdate(dt);
   }
-  /* pulsos al preparar el café (estilo Dead by Daylight): una aguja gira y, si haces clic o Espacio cuando pasa por la zona blanca,
-     el café queda 0,2 s antes. Si fallas, aparece otro pulso para volver a intentar; si no haces nada, el café tarda lo normal. Máximo 3 aciertos por café. */
-  const SC={on:false,t:0,wait:0.6,zone:0,ok:0,flash:0,flashOk:false,seen:false}, SC_SPIN=1.1, SC_ZW=0.13, SC_MAX=3;
+  /* pulsos al preparar el café (estilo Dead by Daylight): una aguja gira y, si haces clic o Espacio cuando pasa por la zona blanca, el café queda antes.
+     Ritmo fijo: el pulso n aparece siempre al segundo SC_PRIMERO + n × SC_PERIODO de preparación, aciertes, falles el momento o no hagas nada.
+     Fallar el clic reinicia el café (hay que volver a apretar E); no hacer nada no castiga. Máximo SC_MAX aciertos por café. */
+  const SC={on:false,t:0,zone:0,ok:0,k:0,reloj:0,hecho:false,flash:0,flashOk:false,seen:false}, SC_SPIN=1.1, SC_PAUSA=0.5, SC_PERIODO=SC_SPIN+SC_PAUSA, SC_PRIMERO=0.6, SC_ZW=0.13, SC_MAX=3;
   const scBox=document.createElement('div'); scBox.id='sc'; scBox.hidden=true;
   scBox.innerHTML='<svg viewBox="-50 -50 100 100"><circle r="38" class="trk"/><path class="zone"/><line x1="0" y1="0" x2="0" y2="-44"/></svg><small>Clic o Espacio</small>';
-  document.body.appendChild(scBox); const scZone=scBox.querySelector('.zone'), scNeedle=scBox.querySelector('line'), scTrk=scBox.querySelector('.trk');
+  document.body.appendChild(scBox); const scZone=scBox.querySelector('.zone'), scNeedle=scBox.querySelector('line');
   const scPt=a=>`${(38*Math.sin(a*2*Math.PI)).toFixed(2)} ${(-38*Math.cos(a*2*Math.PI)).toFixed(2)}`;
-  function scReset(){ SC.on=false; SC.t=0; SC.wait=0.6; SC.ok=0; SC.flash=0; scBox.hidden=true; P.needE=false; }
+  function scReset(){ SC.on=false; SC.t=0; SC.ok=0; SC.k=0; SC.reloj=0; SC.hecho=false; SC.flash=0; scBox.hidden=true; P.needE=false; }
   const fmtS=v=>String(Math.round(v*100)/100).replace('.',',')+' s';
+  // texto que sube desde la barra (−0,2 s / café reiniciado)
+  function brewFloat(txt,cls){ const r=hud.bar.getBoundingClientRect(), pr=hud.prompt.getBoundingClientRect(), f=document.createElement('div'); f.className='brewFloat'+(cls?' '+cls:''); f.textContent=txt;
+    f.style.left=((r.width?r.left+r.width/2:pr.left+pr.width/2))+'px'; f.style.top=((r.height?r.top:pr.top)-8)+'px'; document.body.appendChild(f); setTimeout(()=>f.remove(),1000); }
+  function reanim(el,cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
   function scUpdate(dt){
-    if(CAFE.pulsos&&P.brewing&&!P.coffee&&SC.ok<SC_MAX&&game.state==='play'){
-      if(SC.on){ SC.t+=dt/SC_SPIN; if(SC.t>=1){ SC.on=false; SC.wait=0.45; } }
-      else { SC.wait-=dt; if(SC.wait<=0){ SC.on=true; SC.t=0; SC.zone=0.35+Math.random()*0.45; tone(760,0.05,'sine',0.05);
-        if(!SC.seen){ SC.seen=true; toast('Clic o Espacio cuando la aguja pase por la zona blanca: el café sale '+fmtS(CAFE.bono)+' antes. Si fallas, se reinicia',3.2); } } } }
-    else { SC.on=false; if(!P.brewing) SC.wait=0.6; }
+    if(CAFE.pulsos&&P.brewing&&!P.coffee&&game.state==='play'){
+      SC.reloj+=dt; const ini=SC_PRIMERO+SC.k*SC_PERIODO;
+      if(SC.reloj>=ini+SC_SPIN){ SC.on=false; SC.hecho=false; SC.k++; }           // terminó la ventana del pulso: el siguiente sale a la hora fija
+      else if(SC.reloj>=ini){ if(!SC.on&&!SC.hecho&&SC.ok<SC_MAX){ SC.on=true; SC.zone=0.35+Math.random()*0.45; tone(760,0.05,'sine',0.05);
+          if(!SC.seen){ SC.seen=true; toast('Clic o Espacio cuando la aguja pase por la zona blanca: el café sale '+fmtS(CAFE.bono)+' antes. Si fallas, se reinicia',3.2); } }
+        if(SC.on) SC.t=(SC.reloj-ini)/SC_SPIN; } }
     SC.flash=Math.max(0,SC.flash-dt);
-    scBox.hidden=!(SC.on||SC.flash>0); if(scBox.hidden) return;
+    scBox.hidden=!((SC.on&&P.brewing)||SC.flash>0); if(scBox.hidden) return;
     scZone.setAttribute('d',`M ${scPt(SC.zone)} A 38 38 0 0 1 ${scPt(SC.zone+SC_ZW)}`);
     scNeedle.setAttribute('transform',`rotate(${(SC.t*360).toFixed(1)})`);
     scBox.classList.toggle('ok',SC.flash>0&&SC.flashOk); scBox.classList.toggle('bad',SC.flash>0&&!SC.flashOk); }
-  function scTry(){ if(!SC.on||game.state!=='play') return false; const hit=SC.t>=SC.zone&&SC.t<=SC.zone+SC_ZW; SC.on=false; SC.flash=0.35; SC.flashOk=hit;
-    if(hit){ SC.ok++; P.brew=Math.min(1,P.brew+CAFE.bono/CAFE.tiempo); SC.wait=0.5; tone(880,0.07,'square',0.05); tone(1320,0.1,'square',0.05,0,0.06); toast('¡Bien! −'+fmtS(CAFE.bono),1); }
+  function scTry(){ if(!SC.on||!P.brewing||game.state!=='play') return false; const hit=SC.t>=SC.zone&&SC.t<=SC.zone+SC_ZW; SC.on=false; SC.hecho=true; SC.flash=0.35; SC.flashOk=hit;
+    if(hit){ SC.ok++; const antes=P.brew; P.brew=Math.min(1,P.brew+CAFE.bono/CAFE.tiempo);
+      // la barra muestra el trozo ganado en dorado, salta y aparece −0,2 s
+      const g=hud.bar.querySelector('u'); g.style.left=(antes*100).toFixed(1)+'%'; g.style.width=((P.brew-antes)*100).toFixed(1)+'%'; reanim(g,'fl'); reanim(hud.bar,'gain'); reanim(hud.brewT,'gain');
+      brewFloat('−'+fmtS(CAFE.bono)); tone(880,0.07,'square',0.05); tone(1320,0.1,'square',0.05,0,0.06); }
     else { // falló: se pierde lo preparado, se quita el pulso y hay que soltar y volver a apretar E
-      SC.flash=0; SC.ok=0; SC.wait=0.6; scBox.hidden=true; P.brew=0; P.brewing=false; P.needE=true; tone(150,0.18,'sawtooth',0.05); tone(110,0.25,'sawtooth',0.04,0,0.1);
-      toast('¡Fallaste! El café se reinició: vuelve a apretar E',2.4); }
+      SC.flash=0; SC.ok=0; SC.k=0; SC.reloj=0; SC.hecho=false; scBox.hidden=true; P.brew=0; P.brewing=false; P.needE=true; tone(150,0.18,'sawtooth',0.05); tone(110,0.25,'sawtooth',0.04,0,0.1);
+      brewFloat('¡Café reiniciado!','bad'); toast('¡Fallaste! El café se reinició: vuelve a apretar E',2.4); }
     return true; }
   function setDoor(d,open,fx,fz){
     if(!open&&d.solid&&pointHits([d.solid],P.x,P.z,0.32)){ toast('Sal del marco para cerrar la puerta'); return; }
@@ -1731,7 +1751,8 @@ function createEngine(){
       if(i===step){ const ts=STEPS[i].targets(); if(ts.length){ const d=Math.min(...ts.map(t=>Math.hypot(t.x-P.x,t.z-P.z))); v=Math.round(d)+' m'; } } setText(sp,'d'+i,v); });
     const it=currentTarget;
     if(it&&game.state==='play'){ hud.prompt.classList.add('show'); hud.prompt.classList.toggle('dim',!it.ready()); setText(hud.ptext,'p',K(it.prompt()||''));
-      const pr=it.progress?it.progress():P.brew, showBar=!!(it.hold&&it.ready()&&pr>0); hud.bar.style.display=showBar?'block':'none'; if(showBar) hud.barI.style.width=(pr*100).toFixed(0)+'%'; }
+      const pr=it.progress?it.progress():P.brew, showBar=!!(it.hold&&it.ready()&&pr>0); hud.bar.style.display=showBar?'block':'none'; if(showBar) hud.barI.style.width=(pr*100).toFixed(1)+'%';
+        const esCafe=showBar&&!it.progress; hud.brewT.style.display=esCafe?'inline-block':'none'; if(esCafe) hud.brewT.textContent=((1-pr)*CAFE.tiempo).toFixed(1).replace('.',',')+' s'; }
     else hud.prompt.classList.remove('show');
   }
   function curStep(){ for(let i=0;i<STEPS.length;i++) if(!STEPS[i].done()) return i; return STEPS.length-1; }
