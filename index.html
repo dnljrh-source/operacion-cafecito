@@ -43,6 +43,7 @@ body.playing #hud{opacity:1}
 #prompt.dim{font-weight:400;color:var(--muted)}
 #prompt b{overflow:hidden;text-overflow:ellipsis}
 kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 7px;border-radius:7px;background:#fff;color:#1b1f27;font:600 14px Rubik,sans-serif;box-shadow:0 3px 0 #9aa3b0}
+#verNueva{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:60;padding:8px 14px;border-radius:10px;background:#ffcf3f;color:#1a1d24;font:600 14px Rubik,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4);pointer-events:none}
 #bar{position:relative;width:150px;height:11px;border-radius:6px;background:rgba(255,255,255,.2);overflow:hidden;display:none}
 #bar i{display:block;height:100%;width:0;background:var(--accent)}
 #bar u{position:absolute;top:0;bottom:0;left:0;width:0;background:#ffe27a;box-shadow:0 0 10px 2px #ffd54a;opacity:0}
@@ -1432,9 +1433,33 @@ function createEngine(){
     try{ const t=AC.currentTime+(delay||0), o=AC.createOscillator(), g=AC.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.linearRampToValueAtTime(Math.max(30,f+slide),t+dur);
       g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol||0.1,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+dur+0.05); }catch(e){} }
   const sfx={pick(){ tone(660,0.08,'square',0.06); tone(990,0.12,'square',0.06,0,0.08); },notice(){ tone(520,0.16,'triangle',0.08,140); },
-    alert(){ tone(440,0.1,'sawtooth',0.08); tone(880,0.25,'sawtooth',0.08,0,0.1); },caught(){ tone(320,0.6,'sawtooth',0.1,-200); tone(160,0.6,'square',0.05,-60,0.05); },
+    alert(){ /* sonido de alerta propio cuando un jefe te ve: golpe grave + dos chirridos que suben + campanilla de escritorio */ tone(130,0.14,'sine',0.22,-70); tone(740,0.07,'square',0.07,0,0.03); tone(1110,0.08,'square',0.07,0,0.1); tone(1760,0.35,'triangle',0.09,0,0.17); tone(2640,0.25,'sine',0.04,0,0.17); },caught(){ tone(320,0.6,'sawtooth',0.1,-200); tone(160,0.6,'square',0.05,-60,0.05); },
     win(){ [523,659,784,1046].forEach((f,i)=>tone(f,0.22,'triangle',0.1,0,i*0.12)); },brew(){ tone(85+Math.random()*35,0.12,'sawtooth',0.025); },empty(){ tone(240,0.2,'square',0.05,-80); },done(){ tone(784,0.12,'sine',0.1); tone(1175,0.2,'sine',0.1,0,0.1); },door(){ tone(150,0.18,'triangle',0.06,-40); tone(260,0.08,'square',0.025,0,0.05); },
     siren(hi){ tone(hi?980:700,0.42,'square',0.045,hi?-120:160); }};
+  /* música de tensión (composición propia, sintetizada): parte con la alerta y se apaga con fundido
+     cuando ningún jefe te busca por 4 s, o al terminar la partida. 2 compases en semicorcheas a 138 bpm. */
+  const TENS={g:null,on:false,next:0,step:0,calma:0}, T_PASO=60/138/4;
+  function tv(f,dur,type,vol,t,slide,corte){ try{ const o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+dur);
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+Math.min(0.01,dur/4)); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      let n=o; if(corte){ const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=corte; o.connect(lp); n=lp; } n.connect(g); g.connect(TENS.g); o.start(t); o.stop(t+dur+0.05); }catch(e){} }
+  function tensPaso(st,t){
+    if(st%8===0||st===22) tv(95,0.2,'sine',0.38,t,-50);                                   // bombo
+    if(st%2===0){ const f=(st>=28&&st%4===0)?58.27:55; tv(f,0.1,'sawtooth',0.13,t,0,420); tv(f*2,0.08,'square',0.025,t,0,900); } // bajo ostinato (La, con Si bemol al final)
+    tv(st%4===2?5200:4200,0.025,'square',st%4===2?0.022:0.01,t);                         // tic
+    if(st===0){ for(const f of [110,155.56]) tv(f,T_PASO*15,'sawtooth',0.022,t,0,700); }   // colchón: La + Mi bemol (tritono)
+    if(st===16){ for(const f of [110,174.61]) tv(f,T_PASO*15,'sawtooth',0.022,t,0,700); }  // colchón: La + Fa
+    if(st===14||st===30) tv(1320,0.06,'square',0.03,t,-220);                              // destello
+  }
+  function tensStart(){ if(!AC) return; try{
+      if(!TENS.g){ TENS.g=AC.createGain(); TENS.g.gain.value=0.0001; TENS.g.connect(AC.destination); }
+      TENS.calma=0; if(TENS.on) return; TENS.on=true; TENS.next=AC.currentTime+0.35; TENS.step=0; // parte justo después del golpe de la alerta
+      const g=TENS.g.gain; g.cancelScheduledValues(AC.currentTime); g.setValueAtTime(Math.max(0.0001,g.value),AC.currentTime); g.exponentialRampToValueAtTime(1,AC.currentTime+0.5); }catch(e){} }
+  function tensStop(rapido){ if(!TENS.on||!AC) return; TENS.on=false; try{ const g=TENS.g.gain; g.cancelScheduledValues(AC.currentTime); g.setValueAtTime(Math.max(0.0001,g.value),AC.currentTime); g.exponentialRampToValueAtTime(0.0001,AC.currentTime+(rapido?0.4:1.8)); }catch(e){} }
+  function tensUpdate(dt){ if(!TENS.on||!AC) return;
+    if(game.state!=='play'){ tensStop(game.state!=='pause'); return; }
+    const caliente=bosses.some(b=>b.state==='alert'||b.state==='search'||b.susp>0.3); TENS.calma=caliente?0:TENS.calma+dt; if(TENS.calma>4){ tensStop(false); return; }
+    while(TENS.next<AC.currentTime+0.15){ tensPaso(TENS.step,TENS.next); TENS.next+=T_PASO; TENS.step=(TENS.step+1)%32; } }
+
 
   /* HUD */
   const hud={fill:$('fill'),seen:$('seen'),timer:$('timer'),prompt:$('prompt'),ptext:$('ptext'),bar:$('bar'),barI:$('bar').firstElementChild,brewT:$('brewT'),vig:$('vig'),post:$('cPost'),cap:$('cCap'),mug:$('cMug'),pupil:$('pupil'),obj:[$('o0'),$('o1'),$('o2')],ind:$('ind')};
@@ -1501,7 +1526,7 @@ function createEngine(){
     const nm=LV.obj.machines.length; working=(current.cafetera!=null&&current.cafetera>=0&&current.cafetera<nm)?current.cafetera:nm>1?Math.floor(Math.random()*nm):0; // daily: la cafetera programada desde el primer momento found=nm>1?-1:0; checked=new Set();
     for(const b of bosses){ b.stunT=0; unstun(b); const w=b.path[0]; Object.assign(b,{x:w.x,z:w.z,i:0,dir:1,state:'walk',t:0,ph:0,susp:0,lost:9,seeing:false,cd:0,yaw:w.yaw,route:null,goal:null,alarmDoor:null,door:null,needReturn:false,hurry:1}); }
     heldBall=null; P.px=P.x; P.pz=P.z; for(const b of balls) Object.assign(b,{x:b.x0,y:b.R,z:b.z0,vx:0,vy:0,vz:0,held:false,cd:0});
-    scReset(); for(const d of doors){ const ab=!!d.abierta; d.open=ab; d.openT=0; d.ang=d.target=ab?1.5:0; d.hold=ab&&d.ex?1:0; if(d.piv) d.piv.rotation.y=d.ang; if(d.pivs) for(const q of d.pivs) q.p.rotation.y=d.ang*q.s; if(d.solid){ d.solid.off=ab; d.solid.blocks=!ab&&!d.glass; } } alarm=null; // estado inicial de cada puerta (abierta o cerrada, según el mapa)
+    scReset(); tensStop(true); for(const d of doors){ const ab=!!d.abierta; d.open=ab; d.openT=0; d.ang=d.target=ab?1.5:0; d.hold=ab&&d.ex?1:0; if(d.piv) d.piv.rotation.y=d.ang; if(d.pivs) for(const q of d.pivs) q.p.rotation.y=d.ang*q.s; if(d.solid){ d.solid.off=ab; d.solid.blocks=!ab&&!d.glass; } } alarm=null; // estado inicial de cada puerta (abierta o cerrada, según el mapa)
     Object.assign(game,{time:0,catcher:null,overlay:false,spotted:0,maxS:0,seen:false});
   }
   function start(map,key,opts){
@@ -1711,7 +1736,7 @@ function createEngine(){
       if(d>=0){ b.seeing=true; b.lost=0; b.lx=P.x; b.lz=P.z; const range=P.crouch?VIEW.crouch:VIEW.stand, near=clamp(1-d/range,0,1);
         let rate=0.35+1.3*Math.pow(near,1.5); if(P.running) rate*=1.4; if(d<VIEW.sense) rate=Math.max(rate,2.2);
         const before=b.susp; b.susp=Math.min(1,b.susp+rate*dt);
-        if(before<0.5&&b.susp>=0.5){ game.spotted++; sfx.alert(); } else if(before<0.02&&b.cd<=0){ sfx.notice(); b.cd=2; }
+        if(before<0.5&&b.susp>=0.5){ game.spotted++; sfx.alert(); tensStart(); } else if(before<0.02&&b.cd<=0){ sfx.notice(); b.cd=2; }
         b.state='alert';
       } else { b.lost+=dt; if(b.lost>0.9) b.susp=Math.max(0,b.susp-0.28*dt); }
       if(Math.hypot(P.x-b.x,P.z-b.z)<0.65) b.susp=1;
@@ -1792,6 +1817,7 @@ function createEngine(){
         for(const s of f.smoke){ s.t=(s.t+dt*0.25)%1; const u=s.t; s.sp.position.set(s.x+Math.sin(u*6+s.x*3)*0.2*u,1.2+u*1.9,s.z+Math.cos(u*5)*0.15*u); const sc=0.5+u*1.6; s.sp.scale.set(sc,sc,1); s.sp.material.opacity=Math.min(1,u*4)*(1-u)*0.8; } } }
       for(const d of doors){ if(!d.held&&!d.open&&d.hold>0) d.hold=Math.max(0,d.hold-dt*1.5); d.ang+=(d.target-d.ang)*Math.min(1,dt*7); if(d.piv) d.piv.rotation.y=d.ang; if(d.pivs) for(const q of d.pivs) q.p.rotation.y=d.ang*q.s; }
       if(alarm&&game.state==='play'){ alarm.t+=dt; if(alarm.t<8&&alarm.t>=alarm.next){ alarm.hi=!alarm.hi; sfx.siren(alarm.hi); alarm.next=alarm.t+0.45; } document.body.classList.toggle('alarm',alarm.t<8&&Math.floor(alarm.t*2.2)%2===0); } else document.body.classList.remove('alarm');
+      tensUpdate(dt);
       if(game.state==='play'){ updatePlayer(dt); updateBalls(dt); updateExits(dt); game.time+=dt; if(game.time>=run.next){ rec(); run.next=game.time+0.25; } }
       if(game.state==='play'||game.state==='menu') for(const b of bosses) updateBoss(b,dt,game.state==='play');
       for(const b of bosses) drawBoss(b,now);
@@ -1928,9 +1954,19 @@ async function cloudLoad(){
   if(document.body.classList.contains('editing')){ if(isBuiltin(E.id)&&!E.dirty) loadIntoEditor(E.id); }
   else if(!document.body.classList.contains('playing')) showMenu();
 }
+/* versión del juego: en cada actualización de prod se sube CLIENTE_REV y el número de /version.txt.
+   Si la página abierta es más antigua, se recarga sola apenas el jugador está en el menú (en medio de una partida avisa y espera). */
+const CLIENTE_REV=2;
+let versionNueva=false;
+function versionAplicar(){ if(!versionNueva) return; const b=document.body.classList, enMenu=$('menu').classList.contains('show')&&!b.contains('playing')&&!b.contains('editing');
+  if(enMenu){ location.reload(); return; }
+  if(!$('verNueva')){ const d=document.createElement('div'); d.id='verNueva'; d.textContent='Hay una versión nueva del juego: se cargará al terminar esta partida.'; document.body.appendChild(d); } }
+async function versionRevisar(){ try{ const r=await fetch('/version.txt?x='+Date.now(),{cache:'no-store'}); if(r.ok){ const v=parseInt((await r.text()).trim(),10); if(v>CLIENTE_REV) versionNueva=true; } }catch(e){} versionAplicar(); }
+setTimeout(versionRevisar,4000); setInterval(versionRevisar,60000); setInterval(versionAplicar,2000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) versionRevisar(); });
 async function supa(path,opts){
   const o=opts||{}; let gk=''; try{ gk=(typeof DKEY!=='undefined'&&DKEY)||sessionStorage.getItem('cafecito-gk')||''; }catch(e){} // en dev, la clave del gestor abre los dailys que aún no llegan
-  const r=await fetch(SUPA.url+'/rest/v1/'+path,{method:o.method||'GET',body:o.body,headers:Object.assign({apikey:SUPA.key,'Content-Type':'application/json'},gk&&ENV==='dev'?{'x-gestor':gk}:{},o.headers||{})});
+  const r=await fetch(SUPA.url+'/rest/v1/'+path,{method:o.method||'GET',body:o.body,headers:Object.assign({apikey:SUPA.key,'Content-Type':'application/json','x-cliente':String(CLIENTE_REV)},gk&&ENV==='dev'?{'x-gestor':gk}:{},o.headers||{})});
   if(!r.ok){ let m=''; try{ m=(await r.json()).message||''; }catch(e){} const err=new Error('HTTP '+r.status+' '+m); err.status=r.status; err.server=m; throw err; }
   const txt=await r.text(); return txt?JSON.parse(txt):null;
 }
@@ -2062,7 +2098,7 @@ document.addEventListener('cafe-start',ev=>{
   const r=curRun;
   r.wait=supa('rpc/iniciar_partida',{method:'POST',body:JSON.stringify({p_entorno:ENV,p_mapa:d.m})})
     .then(res=>{ if(res&&res.id){ r.id=res.id; if(engine) engine.setWorking(d.seq,Number(res.cafetera)); } else r.err='No se pudo registrar la partida.'; })
-    .catch(e=>{ console.error(e); r.err=e&&e.status>=400&&e.status<500?(e.server||'No se pudo registrar la partida.'):'Sin conexión al empezar: esta partida no se puede guardar.'; });
+    .catch(e=>{ console.error(e); if(/versión nueva/i.test(e&&e.server||'')){ location.reload(); return; } r.err=e&&e.status>=400&&e.status<500?(e.server||'No se pudo registrar la partida.'):'Sin conexión al empezar: esta partida no se puede guardar.'; });
 });
 document.addEventListener('cafe-win',ev=>{
   const d=ev.detail; lastMap=d.map||null; showRoute('w',lastMap,d.ruta,'Tu recorrido');
