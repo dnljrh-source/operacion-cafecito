@@ -1,12 +1,12 @@
 // Application entry point: wires engine, ranking, editor, menu, music, and route boot.
-import { $, showScreen, initTouchFullscreen } from "./utils.js";
-import { ORIGINAL, ETAPA2, ETAPA3, BUILTIN, PAGE, EDITOR_ON, lineSnap, sanitizeMap } from "./maps.js";
-import { layout, segBlocked, rayLen, pointHits, gridOf, validate } from "./geom.js";
-import { Store, appState, sortedDocs, hoyCLg, dailyOk, mapById, initModal } from "./store.js";
-import { createEngine } from "./engine.js";
-import { createRanking } from "./ranking.js";
-import { createEditor } from "./editor.js";
-import { initMusic } from "./music.js";
+import { $, showScreen, initTouchFullscreen } from "./core/utils.js";
+import { ORIGINAL, ETAPA2, ETAPA3, BUILTIN, PAGE, EDITOR_ON, lineSnap, sanitizeMap } from "./core/maps.js";
+import { layout, segBlocked, rayLen, pointHits, gridOf, validate } from "./core/geom.js";
+import { Store, appState, sortedDocs, hoyCLg, dailyOk, mapById, initModal } from "./core/store.js";
+import { createEngine } from "./game/engine.js";
+import { createRanking } from "./ranking/ranking.js";
+import { createEditor } from "./editor/editor.js";
+import { initMusic } from "./audio/music.js";
 
 initTouchFullscreen();
 initModal();
